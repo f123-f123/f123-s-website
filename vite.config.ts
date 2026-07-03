@@ -65,9 +65,18 @@ function generateNotesManifest(publicDir: string) {
 
   const courses: object[] = [];
 
-  for (const source of ["nutstore", "obsidian"] as const) {
+  // Dynamically discover all source folders inside synced-notes/
+  let sources: string[];
+  try {
+    sources = fs.readdirSync(notesDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !SKIP_DIRS.has(e.name))
+      .map((e) => e.name);
+  } catch {
+    sources = [];
+  }
+
+  for (const source of sources) {
     const sourceDir = path.join(notesDir, source);
-    if (!fs.existsSync(sourceDir)) continue;
 
     let entries: fs.Dirent[];
     try {

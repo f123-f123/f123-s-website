@@ -105,10 +105,10 @@ function groupByTopFolder(files: NoteFile[]): [string, NoteFile[]][] {
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-const SOURCE_META = {
-  nutstore: { label: "坚果云 Nutstore", icon: Library },
-  obsidian: { label: "Obsidian", icon: Library },
-} as const;
+// Capitalize first letter for display
+function sourceLabel(src: string) {
+  return src.charAt(0).toUpperCase() + src.slice(1);
+}
 
 // ---- Sidebar ----
 
@@ -136,13 +136,12 @@ function Sidebar({ active, onNav, manifest, onCourse, activeCourseId }: {
           <Home size={18} />Home
         </a>
 
-        {(["nutstore", "obsidian"] as const).map((src) => {
+        {(manifest ? [...new Set(manifest.courses.map((c) => c.source))] : []).map((src) => {
           const courses = manifest?.courses.filter((c) => c.source === src) ?? [];
-          const { label } = SOURCE_META[src];
           return (
             <div key={src} className="nav-section">
               <button className="nav-section-btn" onClick={() => toggle(src)}>
-                <span><Library size={15} />{label}</span>
+                <span><Library size={15} />{sourceLabel(src)}</span>
                 {open[src] ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               </button>
               {open[src] && (
@@ -278,11 +277,6 @@ function HomeView({ manifest, onNav, onCourse }: {
 
 // ---- Courses View ----
 
-const SOURCE_LABELS: Record<string, string> = {
-  nutstore: "坚果云 (Nutstore)",
-  obsidian: "Obsidian",
-};
-
 function CoursesView({ manifest, onCourse }: { manifest: Manifest | null; onCourse: (id: string) => void }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "md" | "pdf">("all");
@@ -294,7 +288,7 @@ function CoursesView({ manifest, onCourse }: { manifest: Manifest | null; onCour
     return true;
   }
 
-  const sources = ["nutstore", "obsidian"] as const;
+  const sources = manifest ? [...new Set(manifest.courses.map((c) => c.source))] : [];
 
   return (
     <>
@@ -318,7 +312,7 @@ function CoursesView({ manifest, onCourse }: { manifest: Manifest | null; onCour
             <div className="section-heading">
               <div>
                 <p className="eyebrow">Source</p>
-                <h2 style={{ margin: 0 }}>{SOURCE_LABELS[source]}</h2>
+                <h2 style={{ margin: 0 }}>{sourceLabel(source)}</h2>
               </div>
               <span style={{ color: "#698179", fontSize: 14 }}>{courses.length} courses</span>
             </div>
