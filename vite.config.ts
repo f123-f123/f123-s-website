@@ -1,6 +1,130 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
+
+// ---- manifest generator ----
+
+const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"]);
+const SKIP_DIRS = new Set(["模板", "Excalidraw", ".obsidian", ".trash", ".git"]);
+const SKIP_NAMES = new Set(["临时渲染文件.md"]);
+
+type FileType = "md" | "pdf" | "image";
+
+interface FileEntry {
+  name: string;
+  fullName: string;
+  urlPath: string;
+  type: FileType;
+  folder: string;
+}
+
+function getFileType(filename: string): FileType | null {
+  const ext = path.extname(filename).toLowerCase();
+  if (ext === ".md") return "md";
+  if (ext === ".pdf") return "pdf";
+  if (IMAGE_EXTS.has(ext)) return "image";
+  return null;
+}
+
+function walkCourse(absDir: string, urlBase: string, relBase: string): FileEntry[] {
+  const files: FileEntry[] = [];
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(absDir, { withFileTypes: true });
+  } catch {
+    return files;
+  }
+  for (const entry of entries) {
+    if (SKIP_DIRS.has(entry.name) || SKIP_NAMES.has(entry.name)) continue;
+    if (entry.isDirectory()) {
+      const subRel = relBase ? `${relBase}/${entry.name}` : entry.name;
+      files.push(...walkCourse(path.join(absDir, entry.name), `${urlBase}/${entry.name}`, subRel));
+    } else {
+      const fileType = getFileType(entry.name);
+      if (!fileType) continue;
+      const ext = path.extname(entry.name);
+      files.push({
+        name: path.basename(entry.name, ext),
+        fullName: entry.name,
+        urlPath: `${urlBase}/${entry.name}`,
+        type: fileType,
+        folder: relBase,
+      });
+    }
+  }
+  return files;
+}
+
+function generateNotesManifest(publicDir: string) {
+  const notesDir = path.join(publicDir, "synced-notes");
+  if (!fs.existsSync(notesDir)) {
+    console.warn("[notes-manifest] public/synced-notes not found, skipping");
+    return;
+  }
+
+  const courses: object[] = [];
+
+  for (const source of ["nutstore", "obsidian"] as const) {
+    const sourceDir = path.join(notesDir, source);
+    if (!fs.existsSync(sourceDir)) continue;
+
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(sourceDir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory() || SKIP_DIRS.has(entry.name)) continue;
+
+      const files = walkCourse(
+        path.join(sourceDir, entry.name),
+        `/synced-notes/${source}/${entry.name}`,
+        ""
+      );
+      if (files.length === 0) continue;
+
+      courses.push({
+        id: `${source}-${entry.name}`,
+        name: entry.name,
+        source,
+        mdCount: files.filter((f) => f.type === "md").length,
+        pdfCount: files.filter((f) => f.type === "pdf").length,
+        imageCount: files.filter((f) => f.type === "image").length,
+        files,
+      });
+    }
+  }
+
+  const manifest = {
+    generated: new Date().toISOString(),
+    stats: {
+      courses: courses.length,
+      files: (courses as any[]).reduce((s, c) => s + c.files.length, 0),
+      md: (courses as any[]).reduce((s, c) => s + c.mdCount, 0),
+      pdf: (courses as any[]).reduce((s, c) => s + c.pdfCount, 0),
+      image: (courses as any[]).reduce((s, c) => s + c.imageCount, 0),
+    },
+    courses,
+  };
+
+  fs.writeFileSync(path.join(publicDir, "notes-manifest.json"), JSON.stringify(manifest, null, 2));
+  console.log(`[notes-manifest] ${courses.length} courses, ${manifest.stats.files} files`);
+}
+
+function notesManifestPlugin(): Plugin {
+  return {
+    name: "notes-manifest",
+    configResolved(config) {
+      generateNotesManifest(config.publicDir);
+    },
+  };
+}
+
+// ---- vite config ----
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), notesManifestPlugin()],
 });
