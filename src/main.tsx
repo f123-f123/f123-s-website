@@ -6,7 +6,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import {
-  Code2, Library, FileText, FileImage, Search,
+  Code2, Library, FileText, Search,
   GraduationCap, Layers3, Sparkles, ArrowLeft,
   ExternalLink, Home,
 } from "lucide-react";
@@ -40,15 +40,14 @@ interface Manifest {
   courses: Course[];
 }
 
-type NavId = "home" | "courses" | "pdfs" | "images";
+type NavId = "home" | "courses" | "pdfs";
 
 type Page =
   | { id: "home" }
   | { id: "courses" }
   | { id: "course"; courseId: string }
   | { id: "file"; urlPath: string; type: FileType; name: string }
-  | { id: "pdfs" }
-  | { id: "images" };
+  | { id: "pdfs" };
 
 // ---- Helpers ----
 
@@ -79,7 +78,6 @@ function Sidebar({ active, onNav }: { active: NavId; onNav: (id: NavId) => void 
     ["home", Home, "Home"],
     ["courses", Library, "Courses"],
     ["pdfs", FileText, "PDFs"],
-    ["images", FileImage, "Images"],
   ];
   return (
     <aside className="sidebar">
@@ -183,8 +181,8 @@ function HomeView({ manifest, onNav, onCourse }: {
         <article className="stat-card">
           <div><FileText size={20} /></div><p>Markdown</p><strong>{s?.md ?? "—"}</strong>
         </article>
-        <article className="stat-card" onClick={() => onNav("images")} style={{ cursor: "pointer" }}>
-          <div><FileImage size={20} /></div><p>Images</p><strong>{s?.image ?? "—"}</strong>
+        <article className="stat-card">
+          <div><Sparkles size={20} /></div><p>Images</p><strong>{s?.image ?? "—"}</strong>
         </article>
         <article className="stat-card" onClick={() => onNav("pdfs")} style={{ cursor: "pointer" }}>
           <div><Sparkles size={20} /></div><p>Total Files</p><strong>{s?.files ?? "—"}</strong>
@@ -374,46 +372,6 @@ function PdfListView({ manifest, onFile }: {
 
 // ---- Image List View ----
 
-function ImageListView({ manifest, onFile }: {
-  manifest: Manifest | null;
-  onFile: (urlPath: string, type: FileType, name: string) => void;
-}) {
-  const [search, setSearch] = useState("");
-  const images = (manifest?.courses ?? []).flatMap((c) =>
-    c.files.filter((f) => f.type === "image").map((f) => ({ ...f, courseName: c.name }))
-  ).filter((f) => !search || f.name.toLowerCase().includes(search.toLowerCase()));
-
-  return (
-    <>
-      <TopBar title="Images" sub={`${manifest ? images.length : "—"} images`} search={search} onSearch={setSearch} />
-      <div
-        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 12, marginTop: 16 }}
-      >
-        {images.length === 0 && <div className="empty-state" style={{ gridColumn: "1/-1" }}>No images found.</div>}
-        {images.map((f) => (
-          <div
-            key={f.urlPath}
-            onClick={() => onFile(f.urlPath, "image", f.name)}
-            style={{
-              cursor: "pointer", background: "#fff", border: "1px solid #dbe7e3",
-              borderRadius: 8, overflow: "hidden", padding: 8,
-            }}
-          >
-            <img
-              src={encodeUrlPath(f.urlPath)}
-              alt={f.name}
-              style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 6, display: "block" }}
-            />
-            <p style={{ margin: "8px 0 0", fontSize: 12, color: "#526963", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {f.name}
-            </p>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
 // ---- App ----
 
 function App() {
@@ -431,15 +389,13 @@ function App() {
   const activeNav: NavId =
     page.id === "courses" || page.id === "course" || page.id === "file" ? "courses"
       : page.id === "pdfs" ? "pdfs"
-        : page.id === "images" ? "images"
-          : "home";
+        : "home";
 
   function navTo(id: NavId) {
     setPage(
       id === "pdfs" ? { id: "pdfs" }
-        : id === "images" ? { id: "images" }
-          : id === "courses" ? { id: "courses" }
-            : { id: "home" }
+        : id === "courses" ? { id: "courses" }
+          : { id: "home" }
     );
   }
 
@@ -478,7 +434,6 @@ function App() {
           <FilePreviewView urlPath={page.urlPath} type={page.type} name={page.name} onBack={goBack} />
         )}
         {page.id === "pdfs" && <PdfListView manifest={manifest} onFile={openFile} />}
-        {page.id === "images" && <ImageListView manifest={manifest} onFile={openFile} />}
       </section>
     </main>
   );
