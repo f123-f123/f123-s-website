@@ -1,0 +1,52 @@
+%%{init: {"flowchart": {"defaultRenderer": "elk"}, "themeVariables": {"fontSize": "12px"}}}%%
+flowchart TD
+
+    subgraph Physical["物理外设"]
+
+        KB["PS/2 键盘<br/>Scan Code Set 2"]
+
+        SW_HW["SW[1:0]<br/>sw_level / easter"]
+
+        BTN_HW["BTN 复位"]
+
+    end
+
+  
+
+    subgraph Sync["同步与解码"]
+
+        SYNC["2级FF同步<br/>消亚稳态"]
+
+        EDGE["下降沿检测"]
+
+        SHIFT["11-bit 移位接收"]
+
+        DECODE["F0断码/E0扩展码"]
+
+        REG["按键状态寄存器"]
+
+    end
+
+  
+
+    subgraph Signals["输出信号"]
+
+        DIR["key_w/a/s/d → Player_Ctrl"]
+
+        ACT["key_space/enter → FSM"]
+
+        LVL["sw_level/easter → FSM"]
+
+        RST["sys_reset_n → 各模块"]
+
+    end
+
+  
+
+    KB --> SYNC --> EDGE --> SHIFT --> DECODE --> REG
+
+    REG --> DIR & ACT
+
+    SW_HW --> LVL
+
+    BTN_HW --> RST

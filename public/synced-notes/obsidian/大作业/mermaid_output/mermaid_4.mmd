@@ -1,0 +1,52 @@
+%%{init: {"flowchart": {"defaultRenderer": "elk"}, "themeVariables": {"fontSize": "12px"}}}%%
+flowchart TD
+
+    subgraph FSM_Block["状态机子系统"]
+
+        FSM["Game_FSM<br/>5状态主FSM<br/>生命/分数/等级/彩蛋"]
+
+    end
+
+  
+
+    subgraph Entity_Block["实体控制子系统"]
+
+        PC["Player_Ctrl<br/>WASD转向优先<br/>3档动态速度"]
+
+        AI0["Enemy_AI #0<br/>50%索敌+随机<br/>LFSR种子0"]
+
+        AI1["Enemy_AI #1<br/>50%索敌+随机<br/>LFSR种子1"]
+
+    end
+
+  
+
+    subgraph Combat_Block["战斗子系统"]
+
+        BM["Bullet_Manager<br/>3子弹并行<br/>30ms/格"]
+
+        CD["Collision_Detector<br/>TDM-FSM<br/>6目标轮询"]
+
+    end
+
+  
+
+    subgraph Map_Block["地图子系统"]
+
+        MM["Map_Manager<br/>3关ROM+BRAM<br/>道具刷新/仲裁"]
+
+    end
+
+  
+
+    FSM -->|"state/lives/level"| PC & AI0 & AI1
+
+    PC & AI0 & AI1 -->|"x/y/dir/fire"| BM
+
+    BM & PC & AI0 & AI1 -->|"坐标"| CD
+
+    CD -->|"destroy/hit"| FSM
+
+    CD -->|"move_en"| PC & AI0 & AI1
+
+    CD <-->|"addr/data"| MM

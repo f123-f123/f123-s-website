@@ -1,0 +1,21 @@
+%%{init: {"flowchart": {"defaultRenderer": "elk"}, "themeVariables": {"fontSize": "12px"}}}%%
+flowchart TD
+    Start((( )))
+    style Start fill:#333,stroke:#333
+
+    Start -->|复位| S_IDLE
+    S_IDLE -->|key_enter（锁存关卡/彩蛋开关）| S_PLAY
+    
+    S_PLAY -->|score满足且非终局| S_TRANSITION
+    S_PLAY -->|L1满杀且无彩蛋| S_WIN
+    S_PLAY -->|lives为零| S_GAMEOVER
+    
+    S_PLAY -->|L2 key_enter（彩蛋关退出）| S_IDLE
+    S_TRANSITION -->|key_enter（满血重启）| S_PLAY
+    S_WIN -->|key_enter| S_IDLE
+    S_GAMEOVER -->|key_enter| S_IDLE
+
+    %% 使用 ELK 引擎后，这里的自环会非常服帖
+    S_PLAY --> S_PLAY
+
+    classDef default fill:#ebebff,stroke:#9a9aff,stroke-width:1px,color:#000,rx:5px,ry:5px;

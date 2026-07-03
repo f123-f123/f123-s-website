@@ -1,0 +1,56 @@
+%%{init: {"flowchart": {"defaultRenderer": "elk"}, "themeVariables": {"fontSize": "12px"}}}%%
+flowchart TD
+
+    subgraph Input["输入层"]
+
+        PS2["PS/2 键盘"]
+
+        SW["SW 开关"]
+
+        BTN["BTN 复位"]
+
+        PS2D["PS2_Decoder"]
+
+    end
+
+  
+
+    subgraph Core["核心逻辑层"]
+
+        CTRL["Game_FSM<br/>Player_Ctrl<br/>Enemy_AI ×2"]
+
+        COMBAT["Bullet_Manager<br/>Collision_Detector"]
+
+        MAP["Map_Manager"]
+
+    end
+
+  
+
+    subgraph Output["输出层"]
+
+        VGA["VGA_Controller"]
+
+        SEG["Seg7 数码管链"]
+
+        LED["LED_Driver"]
+
+        BUZ["Buzzer_PWM"]
+
+    end
+
+  
+
+    PS2 --> PS2D --> CTRL
+
+    SW --> CTRL
+
+    BTN --> CTRL
+
+    CTRL <-->|"坐标/命中/move_en"| COMBAT
+
+    COMBAT <-->|"addr/data/ready"| MAP
+
+    CTRL --> VGA & SEG & LED & BUZ
+
+    MAP --> VGA

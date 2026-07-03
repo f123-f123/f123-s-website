@@ -1,0 +1,12 @@
+%%{init: {"flowchart": {"defaultRenderer": "elk"}, "themeVariables": {"fontSize": "12px"}}}%%
+flowchart LR
+
+    MM["Map_Manager<br/>vga_data[2:0]"] --> VGA
+
+    FSM["Game_FSM<br/>state/score/lives/level"] --> VGA["VGA_Controller<br/>HS/VS/RGB 640×480@60Hz"]
+
+    FSM --> SEG["Seg7_Wrapper→Sseg_Dev<br/>→HexsToSeg→P2S<br/>→74HC595×8"]
+
+    FSM --> LED["LED_Driver<br/>→74HC595×2 跑马灯"]
+
+    EVT["事件信号<br/>die/gameover/fire"] --> BUZ["Buzzer_PWM<br/>1kHz/250Hz/100Hz"]
