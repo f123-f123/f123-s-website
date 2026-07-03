@@ -71,17 +71,25 @@ function preprocessMarkdown(md: string): string {
   );
 }
 
-// Build a custom <img> component that resolves paths relative to the md file's location
-function makeImgComponent(mdUrlPath: string) {
+// Build a custom <img> component.
+// imageIndex: fullName.toLowerCase() → urlPath, built from the manifest.
+// This handles Obsidian's "attachments/" pattern where images live in a
+// subdirectory but are referenced by filename only.
+function makeImgComponent(mdUrlPath: string, imageIndex: Map<string, string>) {
   const baseDir = mdUrlPath.split("/").slice(0, -1).join("/");
   return function Img({ src, alt }: React.ImgHTMLAttributes<HTMLImageElement>) {
     if (!src) return null;
     if (src.startsWith("http") || src.startsWith("/")) {
       return <img src={src} alt={alt ?? ""} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} />;
     }
-    // remark may have already percent-encoded the src (e.g. spaces → %20).
-    // Decode first to get the raw filename, then re-encode uniformly.
+    // remark percent-encodes angle-bracket URLs; decode to get raw filename.
     const rawName = decodeURIComponent(src);
+    // 1. Try manifest index (covers attachments/ and other subdirectories)
+    const indexed = imageIndex.get(rawName.toLowerCase());
+    if (indexed) {
+      return <img src={encodeUrlPath(indexed)} alt={alt ?? ""} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} />;
+    }
+    // 2. Fall back to same directory as the md file
     const resolved = encodeUrlPath(`${baseDir}/${rawName}`);
     return <img src={resolved} alt={alt ?? ""} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} />;
   };
@@ -334,7 +342,9 @@ function CourseDetailView({ course, onBack, onFile }: {
   course: Course; onBack: () => void;
   onFile: (urlPath: string, type: FileType, name: string) => void;
 }) {
-  const groups = groupByTopFolder(course.files);
+  // Images are embedded in md files; hide them from the file list
+  const browseableFiles = course.files.filter((f) => f.type !== "image");
+  const groups = groupByTopFolder(browseableFiles);
 
   return (
     <>
@@ -380,14 +390,15 @@ function CourseDetailView({ course, onBack, onFile }: {
 
 // ---- File Preview View ----
 
-function FilePreviewView({ urlPath, type, name, onBack }: {
+function FilePreviewView({ urlPath, type, name, onBack, imageIndex }: {
   urlPath: string; type: FileType; name: string; onBack: () => void;
+  imageIndex: Map<string, string>;
 }) {
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(type === "md");
 
   const encoded = encodeUrlPath(urlPath);
-  const ImgComponent = React.useMemo(() => makeImgComponent(urlPath), [urlPath]);
+  const ImgComponent = React.useMemo(() => makeImgComponent(urlPath, imageIndex), [urlPath, imageIndex]);
 
   useEffect(() => {
     if (type !== "md") return;
@@ -487,6 +498,17 @@ function App() {
       .catch(() => {});
   }, []);
 
+  // fullName.toLowerCase() → urlPath for all image files across all courses
+  const imageIndex = React.useMemo(() => {
+    const idx = new Map<string, string>();
+    for (const course of manifest?.courses ?? []) {
+      for (const file of course.files) {
+        if (file.type === "image") idx.set(file.fullName.toLowerCase(), file.urlPath);
+      }
+    }
+    return idx;
+  }, [manifest]);
+
   const activeNav: NavId =
     page.id === "courses" || page.id === "course" || page.id === "file" ? "courses"
       : page.id === "pdfs" ? "pdfs"
@@ -543,7 +565,7 @@ function App() {
           />
         )}
         {page.id === "file" && (
-          <FilePreviewView urlPath={page.urlPath} type={page.type} name={page.name} onBack={goBack} />
+          <FilePreviewView urlPath={page.urlPath} type={page.type} name={page.name} onBack={goBack} imageIndex={imageIndex} />
         )}
         {page.id === "pdfs" && <PdfListView manifest={manifest} onFile={openFile} />}
       </section>
