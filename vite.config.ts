@@ -115,10 +115,43 @@ function generateNotesManifest(publicDir: string) {
 }
 
 function notesManifestPlugin(): Plugin {
+  let publicDir: string;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
   return {
     name: "notes-manifest",
+
     configResolved(config) {
-      generateNotesManifest(config.publicDir);
+      publicDir = config.publicDir;
+      generateNotesManifest(publicDir);
+    },
+
+    configureServer(server) {
+      const notesDir = path.join(publicDir, "synced-notes");
+
+      // Let chokidar watch the entire synced-notes tree.
+      // ignoreInitial prevents re-generating for every pre-existing file on startup.
+      server.watcher.add(notesDir);
+      let initialScanDone = false;
+      server.watcher.on("ready", () => { initialScanDone = true; });
+
+      function scheduleRegen(file: string) {
+        if (!initialScanDone) return;
+        if (!file.startsWith(notesDir)) return;
+        // Debounce: wait 600 ms for burst syncs to settle before regenerating
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          generateNotesManifest(publicDir);
+          // Tell the browser to do a full reload so it re-fetches the manifest
+          server.ws.send({ type: "full-reload" });
+          timer = null;
+        }, 600);
+      }
+
+      server.watcher.on("add", scheduleRegen);
+      server.watcher.on("unlink", scheduleRegen);
+      server.watcher.on("addDir", scheduleRegen);
+      server.watcher.on("unlinkDir", scheduleRegen);
     },
   };
 }
