@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import rehypeRaw from "rehype-raw";
 import "katex/dist/katex.min.css";
 import {
   Code2, Library, FileText, Search,
   GraduationCap, Layers3, Sparkles, ArrowLeft,
-  ExternalLink, Home,
+  ExternalLink, Download, Home, ChevronDown, ChevronRight,
 } from "lucide-react";
 import "./styles.css";
 
@@ -61,6 +62,31 @@ function typeBadge(type: FileType) {
   return "MD";
 }
 
+// Convert Obsidian ![[img.png]] / ![[img.png|200]] to standard Markdown.
+// Angle brackets in the URL allow filenames with spaces: ![alt](<name>)
+function preprocessMarkdown(md: string): string {
+  return md.replace(
+    /!\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g,
+    (_, filename: string) => `![${filename}](<${filename.trim()}>)`
+  );
+}
+
+// Build a custom <img> component that resolves paths relative to the md file's location
+function makeImgComponent(mdUrlPath: string) {
+  const baseDir = mdUrlPath.split("/").slice(0, -1).join("/");
+  return function Img({ src, alt }: React.ImgHTMLAttributes<HTMLImageElement>) {
+    if (!src) return null;
+    if (src.startsWith("http") || src.startsWith("/")) {
+      return <img src={src} alt={alt ?? ""} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} />;
+    }
+    // remark may have already percent-encoded the src (e.g. spaces → %20).
+    // Decode first to get the raw filename, then re-encode uniformly.
+    const rawName = decodeURIComponent(src);
+    const resolved = encodeUrlPath(`${baseDir}/${rawName}`);
+    return <img src={resolved} alt={alt ?? ""} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} />;
+  };
+}
+
 function groupByTopFolder(files: NoteFile[]): [string, NoteFile[]][] {
   const map = new Map<string, NoteFile[]>();
   for (const f of files) {
@@ -71,14 +97,26 @@ function groupByTopFolder(files: NoteFile[]): [string, NoteFile[]][] {
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
+const SOURCE_META = {
+  nutstore: { label: "坚果云 Nutstore", icon: Library },
+  obsidian: { label: "Obsidian", icon: Library },
+} as const;
+
 // ---- Sidebar ----
 
-function Sidebar({ active, onNav }: { active: NavId; onNav: (id: NavId) => void }) {
-  const items: [NavId, typeof Home, string][] = [
-    ["home", Home, "Home"],
-    ["courses", Library, "Courses"],
-    ["pdfs", FileText, "PDFs"],
-  ];
+function Sidebar({ active, onNav, manifest, onCourse, activeCourseId }: {
+  active: NavId;
+  onNav: (id: NavId) => void;
+  manifest: Manifest | null;
+  onCourse: (id: string) => void;
+  activeCourseId?: string;
+}) {
+  const [open, setOpen] = useState<Record<string, boolean>>({ nutstore: true, obsidian: true });
+
+  function toggle(src: string) {
+    setOpen((prev) => ({ ...prev, [src]: !prev[src] }));
+  }
+
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -86,17 +124,43 @@ function Sidebar({ active, onNav }: { active: NavId; onNav: (id: NavId) => void 
         <div><p>CS Notes</p><span>course knowledge base</span></div>
       </div>
       <nav className="nav-list">
-        {items.map(([id, Icon, label]) => (
-          <a key={id} className={active === id ? "active" : ""} onClick={() => onNav(id)} style={{ cursor: "pointer" }}>
-            <Icon size={18} />{label}
-          </a>
-        ))}
+        <a className={active === "home" ? "active" : ""} onClick={() => onNav("home")} style={{ cursor: "pointer" }}>
+          <Home size={18} />Home
+        </a>
+
+        {(["nutstore", "obsidian"] as const).map((src) => {
+          const courses = manifest?.courses.filter((c) => c.source === src) ?? [];
+          const { label } = SOURCE_META[src];
+          return (
+            <div key={src} className="nav-section">
+              <button className="nav-section-btn" onClick={() => toggle(src)}>
+                <span><Library size={15} />{label}</span>
+                {open[src] ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
+              {open[src] && (
+                <div className="nav-sub-list">
+                  {courses.map((c) => (
+                    <a
+                      key={c.id}
+                      className={activeCourseId === c.id ? "active" : ""}
+                      onClick={() => onCourse(c.id)}
+                    >
+                      {c.name}
+                    </a>
+                  ))}
+                  {courses.length === 0 && (
+                    <a style={{ opacity: 0.5, cursor: "default" }}>No courses</a>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        <a className={active === "pdfs" ? "active" : ""} onClick={() => onNav("pdfs")} style={{ cursor: "pointer" }}>
+          <FileText size={18} />PDFs
+        </a>
       </nav>
-      <section className="sidebar-panel">
-        <p className="eyebrow">Source</p>
-        <h2>Obsidian + Nutstore</h2>
-        <p>Synced & organized by course.</p>
-      </section>
     </aside>
   );
 }
@@ -206,35 +270,60 @@ function HomeView({ manifest, onNav, onCourse }: {
 
 // ---- Courses View ----
 
+const SOURCE_LABELS: Record<string, string> = {
+  nutstore: "坚果云 (Nutstore)",
+  obsidian: "Obsidian",
+};
+
 function CoursesView({ manifest, onCourse }: { manifest: Manifest | null; onCourse: (id: string) => void }) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "md" | "pdf" | "image">("all");
+  const [filter, setFilter] = useState<"all" | "md" | "pdf">("all");
 
-  const courses = (manifest?.courses ?? []).filter((c) => {
+  function filterCourse(c: Course) {
     if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
     if (filter === "md" && c.mdCount === 0) return false;
     if (filter === "pdf" && c.pdfCount === 0) return false;
-    if (filter === "image" && c.imageCount === 0) return false;
     return true;
-  });
+  }
+
+  const sources = ["nutstore", "obsidian"] as const;
 
   return (
     <>
       <TopBar title="Courses" sub="All Courses" search={search} onSearch={setSearch} />
-      <div className="section-heading">
-        <div><h2 style={{ margin: 0 }}>{courses.length} courses</h2></div>
+      <div className="section-heading" style={{ marginBottom: 0 }}>
+        <div />
         <div className="tag-row">
-          {(["all", "md", "pdf", "image"] as const).map((f) => (
+          {(["all", "md", "pdf"] as const).map((f) => (
             <button key={f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : f.toUpperCase()}
             </button>
           ))}
         </div>
       </div>
-      <div className="course-grid" style={{ marginTop: 16 }}>
-        {courses.map((c) => <CourseCard key={c.id} course={c} onClick={() => onCourse(c.id)} />)}
-        {courses.length === 0 && <div className="empty-state" style={{ gridColumn: "1/-1" }}>No courses found.</div>}
-      </div>
+
+      {sources.map((source) => {
+        const courses = (manifest?.courses ?? []).filter((c) => c.source === source && filterCourse(c));
+        if (!manifest) return null;
+        return (
+          <div key={source}>
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Source</p>
+                <h2 style={{ margin: 0 }}>{SOURCE_LABELS[source]}</h2>
+              </div>
+              <span style={{ color: "#698179", fontSize: 14 }}>{courses.length} courses</span>
+            </div>
+            {courses.length > 0 ? (
+              <div className="course-grid" style={{ marginTop: 16 }}>
+                {courses.map((c) => <CourseCard key={c.id} course={c} onClick={() => onCourse(c.id)} />)}
+              </div>
+            ) : (
+              <div className="empty-state">No courses found.</div>
+            )}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -298,6 +387,7 @@ function FilePreviewView({ urlPath, type, name, onBack }: {
   const [loading, setLoading] = useState(type === "md");
 
   const encoded = encodeUrlPath(urlPath);
+  const ImgComponent = React.useMemo(() => makeImgComponent(urlPath), [urlPath]);
 
   useEffect(() => {
     if (type !== "md") return;
@@ -305,7 +395,7 @@ function FilePreviewView({ urlPath, type, name, onBack }: {
     setContent(null);
     fetch(encoded)
       .then((r) => r.text())
-      .then((t) => { setContent(t); setLoading(false); })
+      .then((t) => { setContent(preprocessMarkdown(t)); setLoading(false); })
       .catch(() => { setContent("Failed to load file."); setLoading(false); });
   }, [encoded, type]);
 
@@ -317,16 +407,27 @@ function FilePreviewView({ urlPath, type, name, onBack }: {
           <h2>{name}</h2>
           <span>{urlPath}</span>
         </div>
-        <a href={encoded} target="_blank" rel="noreferrer">
-          <ExternalLink size={15} />Open
-        </a>
+        {/* md 不能在浏览器直接渲染，提供下载；pdf/image 直接新标签打开 */}
+        {type === "md" ? (
+          <a href={encoded} download={name + ".md"}>
+            <Download size={15} />Download
+          </a>
+        ) : (
+          <a href={encoded} target="_blank" rel="noreferrer">
+            <ExternalLink size={15} />Open
+          </a>
+        )}
       </div>
       <div className="preview-body">
         {type === "md" && (
           loading
             ? <div className="empty-state">Loading…</div>
             : <div className="markdown-body">
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[rehypeRaw, rehypeKatex]}
+                  components={{ img: ImgComponent }}
+                >
                   {content ?? ""}
                 </ReactMarkdown>
               </div>
@@ -417,9 +518,20 @@ function App() {
     }
   }
 
+  const activeCourseId =
+    page.id === "course" ? page.courseId
+      : page.id === "file" ? (prevCourseId ?? undefined)
+        : undefined;
+
   return (
     <main className="app-shell">
-      <Sidebar active={activeNav} onNav={navTo} />
+      <Sidebar
+        active={activeNav}
+        onNav={navTo}
+        manifest={manifest}
+        onCourse={openCourse}
+        activeCourseId={activeCourseId}
+      />
       <section className="content">
         {page.id === "home" && <HomeView manifest={manifest} onNav={navTo} onCourse={openCourse} />}
         {page.id === "courses" && <CoursesView manifest={manifest} onCourse={openCourse} />}

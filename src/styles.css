@@ -70,6 +70,50 @@ button, input, select { font: inherit; }
 
 .nav-list a.active, .nav-list a:hover { color: #ffffff; background: #204a44; }
 
+/* ---- sidebar source sections ---- */
+
+.nav-section { display: grid; }
+
+.nav-section-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  color: #a8c7bf;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.nav-section-btn > span { display: flex; align-items: center; gap: 8px; }
+.nav-section-btn:hover { color: #ffffff; }
+
+.nav-sub-list { display: grid; gap: 2px; padding: 2px 0 4px 14px; }
+
+.nav-sub-list a {
+  display: block;
+  min-height: 32px;
+  padding: 6px 10px;
+  color: #9abfb8;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.nav-sub-list a:hover,
+.nav-sub-list a.active { color: #ffffff; background: #204a44; }
+
 .sidebar-panel {
   margin-top: 36px;
   padding: 18px;
