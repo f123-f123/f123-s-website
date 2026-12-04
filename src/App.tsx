@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Code2, Menu, Moon, Search, Sun } from "lucide-react";
-import type { FlatFile, Manifest, NavId } from "./types";
+import type { Manifest, NavId, OrganizedFile, StudyCategory } from "./types";
+import { buildOrganizedCatalog } from "./config/taxonomy";
 import { useTheme } from "./hooks/useTheme";
 import { useHashRoute } from "./hooks/useHashRoute";
 import { useRecentFiles } from "./hooks/useRecentFiles";
@@ -35,7 +36,6 @@ export function App() {
       .catch(() => setLoadError(true));
   }, []);
 
-  // Global keyboard shortcut: Ctrl+K / Cmd+K to open quick search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -47,34 +47,22 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Flatten all files with course context
-  const allFiles = useMemo<FlatFile[]>(() => {
-    if (!manifest) return [];
-    return manifest.courses.flatMap((course) =>
-      course.files.map((file) => ({
-        ...file,
-        courseId: course.id,
-        courseName: course.name,
-        source: course.source,
-      }))
-    );
-  }, [manifest]);
+  const catalog = useMemo(() => buildOrganizedCatalog(manifest), [manifest]);
 
   const fileMap = useMemo(() => {
-    const map = new Map<string, FlatFile>();
-    for (const f of allFiles) map.set(f.urlPath, f);
+    const map = new Map<string, OrganizedFile>();
+    for (const f of catalog.files) map.set(f.urlPath, f);
     return map;
-  }, [allFiles]);
+  }, [catalog.files]);
 
   const currentFile = route.id === "file" ? fileMap.get(route.urlPath) : undefined;
   const currentCourse =
     route.id === "course"
-      ? manifest?.courses.find((c) => c.id === route.courseId)
+      ? catalog.courses.find((c) => c.id === route.courseId)
       : currentFile
-        ? manifest?.courses.find((c) => c.id === currentFile.courseId)
+        ? catalog.courses.find((c) => c.id === currentFile.courseId)
         : undefined;
 
-  // Record file visit in reading history & update document title
   useEffect(() => {
     if (route.id === "file" && currentFile) {
       document.title = `${currentFile.name} · CS Notes`;
@@ -88,7 +76,7 @@ export function App() {
     } else if (route.id === "course" && currentCourse) {
       document.title = `${currentCourse.name} · CS Notes`;
     } else if (route.id === "courses") {
-      document.title = "全部课程 · CS Notes";
+      document.title = "课程索引 · CS Notes";
     } else if (route.id === "pdfs") {
       document.title = "PDF 文档库 · CS Notes";
     } else if (route.id === "gallery") {
@@ -109,7 +97,7 @@ export function App() {
   );
 
   const handleOpenCourse = useCallback(
-    (courseId: string) => navigate({ id: "course", courseId }),
+    (courseId: string, category?: StudyCategory) => navigate({ id: "course", courseId, category }),
     [navigate]
   );
 
@@ -132,7 +120,7 @@ export function App() {
     } else if (currentFile) {
       navigate({ id: "course", courseId: currentFile.courseId });
     } else {
-      navigate({ id: "courses" });
+      navigate({ id: "home" });
     }
   }, [route, currentFile, navigate]);
 
@@ -153,14 +141,15 @@ export function App() {
       <Sidebar
         active={activeNav}
         activeCourseId={activeCourseId}
-        manifest={manifest}
+        catalog={catalog}
+        loaded={manifest !== null}
         theme={theme}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onToggleTheme={toggleTheme}
         onOpenSearch={() => setPaletteOpen(true)}
         onNav={handleNav}
-        onCourse={handleOpenCourse}
+        onCourse={(id) => handleOpenCourse(id)}
       />
 
       <div className="main-column">
@@ -206,24 +195,23 @@ export function App() {
             <>
               {route.id === "home" && (
                 <HomeView
-                  manifest={manifest}
-                  allFiles={allFiles}
+                  catalog={catalog}
+                  loaded={manifest !== null}
                   recent={recent}
                   onClearRecent={clearRecent}
                   onNav={handleNav}
                   onCourse={handleOpenCourse}
                   onFile={handleOpenFile}
                   onOpenSearch={() => setPaletteOpen(true)}
-                  onOpenCoursesFiltered={(type) => navigate({ id: "courses", filter: type })}
                 />
               )}
 
               {route.id === "courses" && (
                 <CoursesView
-                  key={`${route.source ?? ""}-${route.filter ?? "all"}`}
-                  manifest={manifest}
-                  initialSource={route.source}
-                  initialFilter={route.filter}
+                  key={`${route.domain ?? ""}-${route.category ?? "all"}`}
+                  catalog={catalog}
+                  initialDomain={route.domain}
+                  initialCategory={route.category}
                   onCourse={handleOpenCourse}
                 />
               )}
@@ -231,9 +219,10 @@ export function App() {
               {route.id === "course" && manifest && (
                 currentCourse ? (
                   <CourseDetailView
-                    key={currentCourse.id}
+                    key={`${currentCourse.id}-${route.category ?? "all"}`}
                     course={currentCourse}
-                    onBack={() => navigate({ id: "courses" })}
+                    initialCategory={route.category}
+                    onBack={() => navigate({ id: "home" })}
                     onFile={handleOpenFile}
                     onImageClick={(src, alt) => setLightbox({ src, alt })}
                   />
@@ -250,10 +239,10 @@ export function App() {
                     key={currentFile.urlPath}
                     file={currentFile}
                     course={currentCourse}
-                    allFiles={allFiles}
+                    allFiles={catalog.files}
                     from={route.from}
                     onBack={handleBackFromFile}
-                    onOpenCourse={handleOpenCourse}
+                    onOpenCourse={(id) => handleOpenCourse(id)}
                     onOpenFile={handleOpenFile}
                     onImageClick={(src, alt) => setLightbox({ src, alt })}
                   />
@@ -265,14 +254,14 @@ export function App() {
               )}
 
               {route.id === "pdfs" && (
-                <PdfListView allFiles={allFiles} onFile={handleOpenFile} />
+                <PdfListView allFiles={catalog.files} onFile={handleOpenFile} />
               )}
 
               {route.id === "gallery" && (
                 <GalleryView
-                  allFiles={allFiles}
+                  allFiles={catalog.files}
                   onImageClick={(src, alt) => setLightbox({ src, alt })}
-                  onOpenCourse={handleOpenCourse}
+                  onOpenCourse={(id) => handleOpenCourse(id)}
                 />
               )}
             </>
@@ -282,10 +271,10 @@ export function App() {
 
       <CommandPalette
         open={paletteOpen}
-        courses={manifest?.courses ?? []}
-        files={allFiles}
+        courses={catalog.courses}
+        files={catalog.files}
         onClose={() => setPaletteOpen(false)}
-        onSelectCourse={handleOpenCourse}
+        onSelectCourse={(id) => handleOpenCourse(id)}
         onSelectFile={(urlPath) => handleOpenFile(urlPath)}
       />
 

@@ -9,28 +9,32 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import type { Course, FlatFile } from "../types";
+import type { OrganizedFile, UnifiedCourse } from "../types";
+import { STUDY_CATEGORIES } from "../config/taxonomy";
 import {
   countWords,
   encodeUrlPath,
   estimateReadingMinutes,
   formatBytes,
   formatDateTime,
+  sourceShortLabel,
   typeLabel,
 } from "../utils/format";
 
 const MarkdownReader = React.lazy(() => import("../components/MarkdownReader"));
 
 interface FilePreviewViewProps {
-  file: FlatFile;
-  course?: Course;
-  allFiles: FlatFile[];
+  file: OrganizedFile;
+  course?: UnifiedCourse;
+  allFiles: OrganizedFile[];
   from?: string;
   onBack: () => void;
   onOpenCourse: (courseId: string) => void;
   onOpenFile: (urlPath: string, from?: string) => void;
   onImageClick: (src: string, alt: string) => void;
 }
+
+const CAT_LABEL_MAP = Object.fromEntries(STUDY_CATEGORIES.map((c) => [c.id, c.shortLabel]));
 
 export function FilePreviewView({
   file,
@@ -80,7 +84,6 @@ export function FilePreviewView({
     return () => controller.abort();
   }, [encoded, file.type]);
 
-  // Scroll reading progress bar for markdown notes
   useEffect(() => {
     if (file.type !== "md") {
       setProgress(0);
@@ -100,19 +103,22 @@ export function FilePreviewView({
     return () => window.removeEventListener("scroll", onScroll);
   }, [file.type, rawContent]);
 
-  // Course-scoped image index (takes precedence over global index)
+  // Course-scoped image index: prioritize images from the SAME source as this md file first
   const courseImageIndex = useMemo(() => {
     const idx = new Map<string, string>();
-    for (const f of course?.files ?? []) {
-      if (f.type === "image") {
-        idx.set(f.fullName.toLowerCase(), f.urlPath);
-        if (f.folder) idx.set(`${f.folder}/${f.fullName}`.toLowerCase(), f.urlPath);
-      }
+    const courseImages = (course?.files ?? []).filter((f) => f.type === "image");
+    // Put other sources first, then overwrite with same-source images so same-source wins
+    const ordered = [
+      ...courseImages.filter((f) => f.source !== file.source),
+      ...courseImages.filter((f) => f.source === file.source),
+    ];
+    for (const f of ordered) {
+      idx.set(f.fullName.toLowerCase(), f.urlPath);
+      if (f.folder) idx.set(`${f.folder}/${f.fullName}`.toLowerCase(), f.urlPath);
     }
     return idx;
-  }, [course]);
+  }, [course, file.source]);
 
-  // Global image fallback index
   const globalImageIndex = useMemo(() => {
     const idx = new Map<string, string>();
     for (const f of allFiles) {
@@ -123,13 +129,18 @@ export function FilePreviewView({
     return idx;
   }, [allFiles]);
 
-  // Resolve Obsidian [[wikilinks]] preferring the current course
+  // Resolve Obsidian [[wikilinks]] preferring the same source & same course first
   const resolveWikilink = useMemo(() => {
+    const sameSourceNotes = new Map<string, string>();
     const courseNotes = new Map<string, string>();
     for (const f of course?.files ?? []) {
       if (f.type !== "image") {
         courseNotes.set(f.name.toLowerCase(), f.urlPath);
         courseNotes.set(f.fullName.toLowerCase(), f.urlPath);
+        if (f.source === file.source) {
+          sameSourceNotes.set(f.name.toLowerCase(), f.urlPath);
+          sameSourceNotes.set(f.fullName.toLowerCase(), f.urlPath);
+        }
       }
     }
     const globalNotes = new Map<string, string>();
@@ -144,19 +155,29 @@ export function FilePreviewView({
     return (target: string): string | null => {
       const key = target.trim().toLowerCase();
       const base = key.split("/").pop() ?? key;
-      return courseNotes.get(key) ?? courseNotes.get(base) ?? globalNotes.get(key) ?? globalNotes.get(base) ?? null;
+      return (
+        sameSourceNotes.get(key) ??
+        sameSourceNotes.get(base) ??
+        courseNotes.get(key) ??
+        courseNotes.get(base) ??
+        globalNotes.get(key) ??
+        globalNotes.get(base) ??
+        null
+      );
     };
-  }, [course, allFiles]);
+  }, [course, allFiles, file.source]);
 
-  // Sibling docs for Prev / Next navigation inside the same course
+  // Sibling docs inside the same study module of the same course
   const { prevFile, nextFile } = useMemo(() => {
-    const siblings = (course?.files ?? []).filter((f) => f.type !== "image");
+    const siblings = (course?.files ?? []).filter(
+      (f) => f.type !== "image" && f.category === file.category
+    );
     const idx = siblings.findIndex((f) => f.urlPath === file.urlPath);
     return {
       prevFile: idx > 0 ? siblings[idx - 1] : null,
       nextFile: idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null,
     };
-  }, [course, file.urlPath]);
+  }, [course, file.urlPath, file.category]);
 
   const wordStats = useMemo(() => {
     if (!rawContent) return null;
@@ -170,7 +191,7 @@ export function FilePreviewView({
       : from === "gallery"
         ? "返回图表素材"
         : from === "home"
-          ? "返回首页"
+          ? "返回知识地图"
           : `返回 ${file.courseName}`;
 
   return (
@@ -191,12 +212,10 @@ export function FilePreviewView({
           <button type="button" onClick={() => onOpenCourse(file.courseId)}>
             {file.courseName}
           </button>
-          {file.folder && (
-            <>
-              <span>/</span>
-              <span className="crumb-folder">{file.folder}</span>
-            </>
-          )}
+          <span>/</span>
+          <span className="crumb-folder">{CAT_LABEL_MAP[file.category]}</span>
+          <span>/</span>
+          <span className="crumb-folder">{sourceShortLabel(file.source)}</span>
         </nav>
       </div>
 
@@ -204,6 +223,9 @@ export function FilePreviewView({
         <div className="preview-title-group">
           <div className="preview-badges">
             <span className={`type-pill pill-${file.type}`}>{typeLabel(file.type)}</span>
+            <span className={`module-chip module-${file.category} is-static`}>
+              {CAT_LABEL_MAP[file.category]}
+            </span>
             {wordStats && (
               <span className="meta-inline">
                 <Clock size={13} />
@@ -283,7 +305,7 @@ export function FilePreviewView({
       </div>
 
       {(prevFile || nextFile) && (
-        <nav className="pager-nav" aria-label="同课程上下文切换">
+        <nav className="pager-nav" aria-label="同模块上下文切换">
           {prevFile ? (
             <button
               type="button"
@@ -292,7 +314,7 @@ export function FilePreviewView({
             >
               <ChevronLeft size={16} />
               <div>
-                <small>上一篇</small>
+                <small>上一篇 · {CAT_LABEL_MAP[file.category]}</small>
                 <strong>{prevFile.name}</strong>
               </div>
             </button>
@@ -307,7 +329,7 @@ export function FilePreviewView({
               onClick={() => onOpenFile(nextFile.urlPath, `course:${file.courseId}`)}
             >
               <div>
-                <small>下一篇</small>
+                <small>下一篇 · {CAT_LABEL_MAP[file.category]}</small>
                 <strong>{nextFile.name}</strong>
               </div>
               <ChevronRight size={16} />

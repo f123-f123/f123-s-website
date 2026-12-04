@@ -1,55 +1,54 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Search, X } from "lucide-react";
-import type { Course, Manifest } from "../types";
+import type { DomainId, OrganizedCatalog, StudyCategory, UnifiedCourse } from "../types";
+import { STUDY_CATEGORIES } from "../config/taxonomy";
 import { CourseCard } from "../components/CourseCard";
-import { sourceLabel } from "../utils/format";
 
 interface CoursesViewProps {
-  manifest: Manifest | null;
-  initialSource?: string;
-  initialFilter?: "all" | "md" | "pdf" | "image";
-  onCourse: (courseId: string) => void;
+  catalog: OrganizedCatalog;
+  initialDomain?: DomainId;
+  initialCategory?: StudyCategory | "all";
+  onCourse: (courseId: string, category?: StudyCategory) => void;
 }
 
-type SortKey = "default" | "files" | "updated";
+type SortKey = "default" | "docs" | "updated";
 
 export function CoursesView({
-  manifest,
-  initialSource,
-  initialFilter = "all",
+  catalog,
+  initialDomain,
+  initialCategory = "all",
   onCourse,
 }: CoursesViewProps) {
   const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<string>(initialSource ?? "all");
-  const [typeFilter, setTypeFilter] = useState<"all" | "md" | "pdf" | "image">(initialFilter);
+  const [domainFilter, setDomainFilter] = useState<DomainId | "all">(initialDomain ?? "all");
+  const [categoryFilter, setCategoryFilter] = useState<StudyCategory | "all">(initialCategory);
   const [sortBy, setSortBy] = useState<SortKey>("default");
 
-  const allSources = useMemo(
-    () => (manifest ? [...new Set(manifest.courses.map((c) => c.source))] : []),
-    [manifest]
-  );
+  const visibleDomains =
+    domainFilter === "all"
+      ? catalog.domains
+      : catalog.domains.filter((d) => d.id === domainFilter);
 
-  const visibleSources = sourceFilter === "all" ? allSources : allSources.filter((s) => s === sourceFilter);
-
-  function filterAndSort(courses: Course[]): Course[] {
+  function filterAndSort(courses: UnifiedCourse[]): UnifiedCourse[] {
     const q = search.trim().toLowerCase();
     const filtered = courses.filter((c) => {
       if (q) {
-        const nameMatch = c.name.toLowerCase().includes(q);
-        const fileMatch = c.files.some((f) => f.name.toLowerCase().includes(q));
-        if (!nameMatch && !fileMatch) return false;
+        const hit =
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.description.toLowerCase().includes(q) ||
+          c.files.some((f) => f.name.toLowerCase().includes(q));
+        if (!hit) return false;
       }
-      if (typeFilter === "md" && c.mdCount === 0) return false;
-      if (typeFilter === "pdf" && c.pdfCount === 0) return false;
-      if (typeFilter === "image" && c.imageCount === 0) return false;
+      if (categoryFilter !== "all" && c.categoryCounts[categoryFilter] === 0) return false;
       return true;
     });
 
-    if (sortBy === "files") {
-      return [...filtered].sort((a, b) => b.files.length - a.files.length);
+    if (sortBy === "docs") {
+      return [...filtered].sort((a, b) => b.mdCount + b.pdfCount - (a.mdCount + a.pdfCount));
     }
     if (sortBy === "updated") {
-      return [...filtered].sort((a, b) => (b.latestUpdatedAt ?? "").localeCompare(a.latestUpdatedAt ?? ""));
+      return [...filtered].sort((a, b) => b.latestUpdatedAt.localeCompare(a.latestUpdatedAt));
     }
     return filtered;
   }
@@ -58,13 +57,13 @@ export function CoursesView({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Course Directory</p>
-          <h1>全部课程</h1>
+          <p className="eyebrow">Course Index</p>
+          <h1>课程索引与筛选</h1>
         </div>
         <label className="search-box">
           <Search size={16} />
           <input
-            placeholder="搜索课程名或包含的笔记…"
+            placeholder="按课程名、代号或笔记标题筛选…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -78,46 +77,46 @@ export function CoursesView({
 
       <div className="filter-toolbar">
         <div className="filter-group">
-          <span className="filter-label">来源</span>
+          <span className="filter-label">学科</span>
           <div className="chip-row">
             <button
               type="button"
-              className={`chip ${sourceFilter === "all" ? "selected" : ""}`}
-              onClick={() => setSourceFilter("all")}
+              className={`chip ${domainFilter === "all" ? "selected" : ""}`}
+              onClick={() => setDomainFilter("all")}
             >
-              全部
+              全部板块
             </button>
-            {allSources.map((src) => (
+            {catalog.domains.map((d) => (
               <button
-                key={src}
+                key={d.id}
                 type="button"
-                className={`chip ${sourceFilter === src ? "selected" : ""}`}
-                onClick={() => setSourceFilter(src)}
+                className={`chip ${domainFilter === d.id ? "selected" : ""}`}
+                onClick={() => setDomainFilter(d.id)}
               >
-                {sourceLabel(src)}
+                {d.name}
               </button>
             ))}
           </div>
         </div>
 
         <div className="filter-group">
-          <span className="filter-label">内容</span>
+          <span className="filter-label">模块</span>
           <div className="chip-row">
-            {(
-              [
-                ["all", "全部"],
-                ["md", "含笔记"],
-                ["pdf", "含 PDF"],
-                ["image", "含图片"],
-              ] as const
-            ).map(([k, label]) => (
+            <button
+              type="button"
+              className={`chip ${categoryFilter === "all" ? "selected" : ""}`}
+              onClick={() => setCategoryFilter("all")}
+            >
+              全部
+            </button>
+            {STUDY_CATEGORIES.map((cat) => (
               <button
-                key={k}
+                key={cat.id}
                 type="button"
-                className={`chip ${typeFilter === k ? "selected" : ""}`}
-                onClick={() => setTypeFilter(k)}
+                className={`chip ${categoryFilter === cat.id ? "selected" : ""}`}
+                onClick={() => setCategoryFilter(cat.id)}
               >
-                {label}
+                含{cat.shortLabel}
               </button>
             ))}
           </div>
@@ -133,32 +132,37 @@ export function CoursesView({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
           >
-            <option value="default">默认顺序</option>
+            <option value="default">学科顺序</option>
             <option value="updated">最近更新</option>
-            <option value="files">文件数量</option>
+            <option value="docs">文档数量</option>
           </select>
         </div>
       </div>
 
-      {visibleSources.map((src) => {
-        const list = filterAndSort((manifest?.courses ?? []).filter((c) => c.source === src));
+      {visibleDomains.map((domain) => {
+        const list = filterAndSort(domain.courses);
         return (
-          <section key={src} className="panel-section">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">Source</p>
-                <h2>{sourceLabel(src)}</h2>
+          <section key={domain.id} className="domain-section">
+            <div className="domain-header">
+              <span className="domain-index">{domain.indexLabel}</span>
+              <div className="domain-titles">
+                <h2>{domain.name}</h2>
+                <p>{domain.subtitle}</p>
               </div>
-              <span className="section-count">{list.length} 门课程</span>
+              <span className="domain-count">{list.length} 门课程</span>
             </div>
             {list.length > 0 ? (
               <div className="course-grid">
                 {list.map((c) => (
-                  <CourseCard key={c.id} course={c} onClick={() => onCourse(c.id)} />
+                  <CourseCard
+                    key={c.id}
+                    course={c}
+                    onOpen={(cat) => onCourse(c.id, cat ?? (categoryFilter === "all" ? undefined : categoryFilter))}
+                  />
                 ))}
               </div>
             ) : (
-              <div className="empty-state">该来源下没有符合筛选条件的课程</div>
+              <div className="empty-state">该学科板块下没有符合条件的课程</div>
             )}
           </section>
         );

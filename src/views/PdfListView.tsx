@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { ExternalLink, Search, X } from "lucide-react";
-import type { FlatFile } from "../types";
+import type { OrganizedFile } from "../types";
 import { encodeUrlPath, formatBytes, formatDate } from "../utils/format";
 
 interface PdfListViewProps {
-  allFiles: FlatFile[];
+  allFiles: OrganizedFile[];
   onFile: (urlPath: string, from?: string) => void;
 }
 

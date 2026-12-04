@@ -1,60 +1,67 @@
-import { ArrowUpRight, FileText, Image as ImageIcon, NotebookText } from "lucide-react";
-import type { Course } from "../types";
-import { formatDate, sourceShortLabel } from "../utils/format";
+import { ArrowUpRight } from "lucide-react";
+import type { StudyCategory, UnifiedCourse } from "../types";
+import { STUDY_CATEGORIES } from "../config/taxonomy";
+import { formatDate } from "../utils/format";
 
 interface CourseCardProps {
-  course: Course;
-  onClick: () => void;
+  course: UnifiedCourse;
+  onOpen: (category?: StudyCategory) => void;
 }
 
-export function CourseCard({ course, onClick }: CourseCardProps) {
-  const total = Math.max(course.files.length, 1);
-  const mdPct = (course.mdCount / total) * 100;
-  const pdfPct = (course.pdfCount / total) * 100;
-  const imgPct = (course.imageCount / total) * 100;
+export function CourseCard({ course, onOpen }: CourseCardProps) {
+  const docCount = course.mdCount + course.pdfCount;
+  const activeCategories = STUDY_CATEGORIES.filter((cat) => course.categoryCounts[cat.id] > 0);
 
   return (
-    <button type="button" className="course-card" onClick={onClick}>
+    <article className="course-card" onClick={() => onOpen()}>
       <div className="course-card-top">
-        <span className="source-pill">{sourceShortLabel(course.source)}</span>
+        <span className="course-code-badge">{course.code}</span>
         <span className="course-card-arrow" aria-hidden="true">
           <ArrowUpRight size={16} />
         </span>
       </div>
 
-      <h3 className="course-card-title">{course.name}</h3>
+      <h3 className="course-card-title">
+        <button
+          type="button"
+          className="course-card-title-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+        >
+          {course.name}
+        </button>
+      </h3>
+      <p className="course-card-desc">{course.description}</p>
 
-      <div className="course-card-meta">
-        {course.mdCount > 0 && (
-          <span>
-            <NotebookText size={13} />
-            {course.mdCount} 笔记
-          </span>
-        )}
-        {course.pdfCount > 0 && (
-          <span>
-            <FileText size={13} />
-            {course.pdfCount} PDF
-          </span>
-        )}
-        {course.imageCount > 0 && (
-          <span>
-            <ImageIcon size={13} />
-            {course.imageCount} 图片
-          </span>
-        )}
-      </div>
-
-      <div className="course-card-bar" aria-hidden="true">
-        {mdPct > 0 && <span className="bar-md" style={{ width: `${mdPct}%` }} />}
-        {pdfPct > 0 && <span className="bar-pdf" style={{ width: `${pdfPct}%` }} />}
-        {imgPct > 0 && <span className="bar-img" style={{ width: `${imgPct}%` }} />}
-      </div>
+      {activeCategories.length > 0 && (
+        <div className="course-module-chips">
+          {activeCategories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={`module-chip module-${cat.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(cat.id);
+              }}
+              title={`直接查看「${course.name}」的${cat.label}`}
+            >
+              <span>{cat.shortLabel}</span>
+              <strong>{course.categoryCounts[cat.id]}</strong>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="course-card-footer">
-        <span>共 {course.files.length} 个文件</span>
+        <span>
+          {docCount} 篇文档
+          {course.imageCount > 0 ? ` · ${course.imageCount} 张图` : ""}
+        </span>
         {course.latestUpdatedAt && <time>{formatDate(course.latestUpdatedAt)}</time>}
       </div>
-    </button>
+    </article>
   );
 }

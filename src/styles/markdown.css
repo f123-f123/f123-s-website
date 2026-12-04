@@ -285,6 +285,125 @@
   padding: 6px 0;
 }
 
+/* ---- Mermaid Diagrams ---- */
+
+.mermaid-card {
+  margin: 20px 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.mermaid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.mermaid-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--accent-text);
+}
+
+.mermaid-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mermaid-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  transition: background 0.14s, color 0.14s;
+}
+
+.mermaid-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.mermaid-stage {
+  padding: 22px 18px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  background: var(--pele-bg);
+  cursor: zoom-in;
+}
+
+.mermaid-stage svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mermaid-loading {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mermaid-source-wrap {
+  background: var(--code-bg);
+}
+
+.mermaid-error {
+  padding: 10px 16px;
+  font-size: 12.5px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.markdown-body .mermaid-source {
+  margin: 0;
+  padding: 14px 18px;
+  overflow-x: auto;
+  background: transparent;
+  color: var(--code-text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.markdown-body .mermaid-source code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.mermaid-zoom-canvas {
+  max-width: 94vw;
+  max-height: 84vh;
+  overflow: auto;
+  padding: 28px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.mermaid-zoom-canvas svg {
+  min-width: 600px;
+  max-width: none;
+  height: auto;
+}
+
 /* ---- Sticky TOC ---- */
 
 .reader-toc {

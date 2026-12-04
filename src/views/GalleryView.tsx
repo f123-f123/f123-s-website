@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import type { FlatFile } from "../types";
+import type { OrganizedFile } from "../types";
 import { encodeUrlPath } from "../utils/format";
 
 interface GalleryViewProps {
-  allFiles: FlatFile[];
+  allFiles: OrganizedFile[];
   onImageClick: (src: string, alt: string) => void;
   onOpenCourse: (courseId: string) => void;
 }

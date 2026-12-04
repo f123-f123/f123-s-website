@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -9,6 +9,8 @@ import { Check, Copy, Link2, ListTree } from "lucide-react";
 import type { TocHeading } from "../types";
 import { encodeUrlPath } from "../utils/format";
 import { extractToc, makeSlugger, parseObsidianAlt, preprocessMarkdown } from "../utils/markdown";
+
+const MermaidDiagram = React.lazy(() => import("./MermaidDiagram"));
 
 interface MarkdownReaderProps {
   rawMarkdown: string;
@@ -185,7 +187,16 @@ const MarkdownArticle = React.memo(function MarkdownArticle({
           pre({ children }) {
             const child = React.Children.only(children);
             if (React.isValidElement<{ className?: string; children?: React.ReactNode }>(child)) {
-              return <CodeBlock className={child.props.className}>{child.props.children}</CodeBlock>;
+              const cls = child.props.className || "";
+              if (/\blanguage-mermaid\b/i.test(cls)) {
+                const rawCode = getNodeText(child.props.children).replace(/\n$/, "");
+                return (
+                  <Suspense fallback={<div className="mermaid-loading">正在加载 Mermaid 引擎…</div>}>
+                    <MermaidDiagram code={rawCode} />
+                  </Suspense>
+                );
+              }
+              return <CodeBlock className={cls}>{child.props.children}</CodeBlock>;
             }
             return <pre>{children}</pre>;
           },

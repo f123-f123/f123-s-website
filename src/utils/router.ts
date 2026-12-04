@@ -1,4 +1,7 @@
-import type { Route } from "../types";
+import type { DomainId, Route, StudyCategory } from "../types";
+
+const VALID_DOMAINS = new Set<DomainId>(["cs-core", "math-physics", "practice", "other"]);
+const VALID_CATEGORIES = new Set<StudyCategory>(["notes", "labs", "exams", "references"]);
 
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#/, "") || "/";
@@ -9,14 +12,22 @@ export function parseHash(hash: string): Route {
   if (parts.length === 0) return { id: "home" };
 
   if (parts[0] === "courses") {
-    const source = params.get("source") ?? undefined;
-    const f = params.get("type");
-    const filter = f === "md" || f === "pdf" || f === "image" || f === "all" ? f : undefined;
-    return { id: "courses", source, filter };
+    const d = params.get("domain") as DomainId | null;
+    const c = params.get("category") as StudyCategory | "all" | null;
+    return {
+      id: "courses",
+      domain: d && VALID_DOMAINS.has(d) ? d : undefined,
+      category: c === "all" || (c && VALID_CATEGORIES.has(c)) ? c : undefined,
+    };
   }
 
   if (parts[0] === "course" && parts[1]) {
-    return { id: "course", courseId: decodeURIComponent(parts.slice(1).join("/")) };
+    const c = params.get("category") as StudyCategory | null;
+    return {
+      id: "course",
+      courseId: decodeURIComponent(parts.slice(1).join("/")),
+      category: c && VALID_CATEGORIES.has(c) ? c : undefined,
+    };
   }
 
   if (parts[0] === "file") {
@@ -38,13 +49,15 @@ export function buildHash(route: Route): string {
       return "#/";
     case "courses": {
       const p = new URLSearchParams();
-      if (route.source) p.set("source", route.source);
-      if (route.filter && route.filter !== "all") p.set("type", route.filter);
+      if (route.domain) p.set("domain", route.domain);
+      if (route.category && route.category !== "all") p.set("category", route.category);
       const q = p.toString();
       return q ? `#/courses?${q}` : "#/courses";
     }
-    case "course":
-      return `#/course/${encodeURIComponent(route.courseId)}`;
+    case "course": {
+      const base = `#/course/${encodeURIComponent(route.courseId)}`;
+      return route.category ? `${base}?category=${route.category}` : base;
+    }
     case "file": {
       const p = new URLSearchParams();
       p.set("path", route.urlPath);

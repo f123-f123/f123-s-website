@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Code2,
   FileText,
-  FolderKanban,
   Home,
   Image as ImageIcon,
   Moon,
@@ -13,13 +12,13 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import type { Manifest, NavId, Theme } from "../types";
-import { sourceLabel } from "../utils/format";
+import type { NavId, OrganizedCatalog, Theme } from "../types";
 
 interface SidebarProps {
   active: NavId;
   activeCourseId?: string;
-  manifest: Manifest | null;
+  catalog: OrganizedCatalog;
+  loaded: boolean;
   theme: Theme;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -32,7 +31,8 @@ interface SidebarProps {
 export function Sidebar({
   active,
   activeCourseId,
-  manifest,
+  catalog,
+  loaded,
   theme,
   mobileOpen,
   onCloseMobile,
@@ -43,7 +43,6 @@ export function Sidebar({
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  // Close mobile drawer when Escape is pressed
   useEffect(() => {
     if (!mobileOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -53,10 +52,8 @@ export function Sidebar({
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen, onCloseMobile]);
 
-  const sources = manifest ? [...new Set(manifest.courses.map((c) => c.source))] : [];
-
-  function toggleSource(src: string) {
-    setCollapsed((prev) => ({ ...prev, [src]: !prev[src] }));
+  function toggleDomain(id: string) {
+    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
   function handleNav(id: NavId) {
@@ -93,9 +90,16 @@ export function Sidebar({
           </button>
         </div>
 
-        <button type="button" className="sidebar-search-trigger" onClick={() => { onCloseMobile(); onOpenSearch(); }}>
+        <button
+          type="button"
+          className="sidebar-search-trigger"
+          onClick={() => {
+            onCloseMobile();
+            onOpenSearch();
+          }}
+        >
           <Search size={15} />
-          <span>快速搜索笔记…</span>
+          <span>搜索笔记或课程…</span>
           <kbd>Ctrl K</kbd>
         </button>
 
@@ -107,7 +111,7 @@ export function Sidebar({
               onClick={() => handleNav("home")}
             >
               <Home size={16} />
-              <span>总览首页</span>
+              <span>知识地图</span>
             </button>
             <button
               type="button"
@@ -115,8 +119,8 @@ export function Sidebar({
               onClick={() => handleNav("courses")}
             >
               <BookOpen size={16} />
-              <span>全部课程</span>
-              {manifest && <em className="nav-badge">{manifest.stats.courses}</em>}
+              <span>课程索引</span>
+              {loaded && <em className="nav-badge">{catalog.stats.courses}</em>}
             </button>
             <button
               type="button"
@@ -125,7 +129,7 @@ export function Sidebar({
             >
               <FileText size={16} />
               <span>PDF 文档</span>
-              {manifest && <em className="nav-badge">{manifest.stats.pdf}</em>}
+              {loaded && <em className="nav-badge">{catalog.stats.pdf}</em>}
             </button>
             <button
               type="button"
@@ -134,46 +138,48 @@ export function Sidebar({
             >
               <ImageIcon size={16} />
               <span>图表素材</span>
-              {manifest && <em className="nav-badge">{manifest.stats.image}</em>}
+              {loaded && <em className="nav-badge">{catalog.stats.image}</em>}
             </button>
           </nav>
 
-          {sources.length > 0 && (
+          {catalog.domains.length > 0 && (
             <div className="nav-sources">
-              {sources.map((src) => {
-                const courses = manifest?.courses.filter((c) => c.source === src) ?? [];
-                const isOpen = !collapsed[src];
+              {catalog.domains.map((domain) => {
+                const isOpen = !collapsed[domain.id];
                 return (
-                  <div key={src} className="nav-section">
+                  <div key={domain.id} className="nav-section">
                     <button
                       type="button"
                       className="nav-section-btn"
-                      onClick={() => toggleSource(src)}
+                      onClick={() => toggleDomain(domain.id)}
                       aria-expanded={isOpen}
                     >
                       <span className="nav-section-title">
-                        <FolderKanban size={13} />
-                        {sourceLabel(src)}
+                        <span className="nav-domain-idx">{domain.indexLabel}</span>
+                        {domain.name}
                       </span>
                       <span className="nav-section-right">
-                        <small>{courses.length}</small>
                         {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                       </span>
                     </button>
                     {isOpen && (
                       <div className="nav-sub-list">
-                        {courses.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className={`nav-sub-item ${activeCourseId === c.id ? "active" : ""}`}
-                            onClick={() => handleCourse(c.id)}
-                            title={`${c.name} (${c.files.length} 个文件)`}
-                          >
-                            <span className="nav-sub-name">{c.name}</span>
-                            <small>{c.mdCount + c.pdfCount || c.imageCount}</small>
-                          </button>
-                        ))}
+                        {domain.courses.map((c) => {
+                          const docCount = c.mdCount + c.pdfCount;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className={`nav-sub-item ${activeCourseId === c.id ? "active" : ""}`}
+                              onClick={() => handleCourse(c.id)}
+                              title={`${c.name}（${docCount} 篇文档 · ${c.imageCount} 张图）`}
+                            >
+                              <span className="nav-course-code">{c.code}</span>
+                              <span className="nav-sub-name">{c.name}</span>
+                              <small>{docCount || c.imageCount}</small>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -185,7 +191,7 @@ export function Sidebar({
 
         <div className="sidebar-footer">
           <div className="sidebar-stats">
-            {manifest ? `${manifest.stats.md} 篇笔记 · ${manifest.stats.files} 文件` : "正在加载索引…"}
+            {loaded ? `${catalog.stats.courses} 门课 · ${catalog.stats.md + catalog.stats.pdf} 文档` : "正在加载索引…"}
           </div>
           <button
             type="button"
