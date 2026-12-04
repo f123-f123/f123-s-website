@@ -17,6 +17,19 @@ interface FileEntry {
   urlPath: string;
   type: FileType;
   folder: string;
+  size: number;
+  updatedAt: string;
+}
+
+interface CourseEntry {
+  id: string;
+  name: string;
+  source: string;
+  mdCount: number;
+  pdfCount: number;
+  imageCount: number;
+  latestUpdatedAt: string;
+  files: FileEntry[];
 }
 
 function getFileType(filename: string): FileType | null {
@@ -37,19 +50,31 @@ function walkCourse(absDir: string, urlBase: string, relBase: string): FileEntry
   }
   for (const entry of entries) {
     if (SKIP_DIRS.has(entry.name) || SKIP_NAMES.has(entry.name)) continue;
+    const fullAbs = path.join(absDir, entry.name);
     if (entry.isDirectory()) {
       const subRel = relBase ? `${relBase}/${entry.name}` : entry.name;
-      files.push(...walkCourse(path.join(absDir, entry.name), `${urlBase}/${entry.name}`, subRel));
+      files.push(...walkCourse(fullAbs, `${urlBase}/${entry.name}`, subRel));
     } else {
       const fileType = getFileType(entry.name);
       if (!fileType) continue;
       const ext = path.extname(entry.name);
+      let size = 0;
+      let updatedAt = "";
+      try {
+        const stat = fs.statSync(fullAbs);
+        size = stat.size;
+        updatedAt = stat.mtime.toISOString();
+      } catch {
+        // ignore stat errors
+      }
       files.push({
         name: path.basename(entry.name, ext),
         fullName: entry.name,
         urlPath: `${urlBase}/${entry.name}`,
         type: fileType,
         folder: relBase,
+        size,
+        updatedAt,
       });
     }
   }
@@ -63,14 +88,14 @@ function generateNotesManifest(publicDir: string) {
     return;
   }
 
-  const courses: object[] = [];
+  const courses: CourseEntry[] = [];
 
-  // Dynamically discover all source folders inside synced-notes/
   let sources: string[];
   try {
     sources = fs.readdirSync(notesDir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && !SKIP_DIRS.has(e.name))
-      .map((e) => e.name);
+      .map((e) => e.name)
+      .sort((a, b) => a.localeCompare(b, "zh-CN"));
   } catch {
     sources = [];
   }
@@ -95,6 +120,11 @@ function generateNotesManifest(publicDir: string) {
       );
       if (files.length === 0) continue;
 
+      const latestUpdatedAt = files.reduce(
+        (latest, f) => (f.updatedAt > latest ? f.updatedAt : latest),
+        ""
+      );
+
       courses.push({
         id: `${source}-${entry.name}`,
         name: entry.name,
@@ -102,6 +132,7 @@ function generateNotesManifest(publicDir: string) {
         mdCount: files.filter((f) => f.type === "md").length,
         pdfCount: files.filter((f) => f.type === "pdf").length,
         imageCount: files.filter((f) => f.type === "image").length,
+        latestUpdatedAt,
         files,
       });
     }
@@ -111,10 +142,10 @@ function generateNotesManifest(publicDir: string) {
     generated: new Date().toISOString(),
     stats: {
       courses: courses.length,
-      files: (courses as any[]).reduce((s, c) => s + c.files.length, 0),
-      md: (courses as any[]).reduce((s, c) => s + c.mdCount, 0),
-      pdf: (courses as any[]).reduce((s, c) => s + c.pdfCount, 0),
-      image: (courses as any[]).reduce((s, c) => s + c.imageCount, 0),
+      files: courses.reduce((s, c) => s + c.files.length, 0),
+      md: courses.reduce((s, c) => s + c.mdCount, 0),
+      pdf: courses.reduce((s, c) => s + c.pdfCount, 0),
+      image: courses.reduce((s, c) => s + c.imageCount, 0),
     },
     courses,
   };
@@ -138,8 +169,6 @@ function notesManifestPlugin(): Plugin {
     configureServer(server) {
       const notesDir = path.join(publicDir, "synced-notes");
 
-      // Let chokidar watch the entire synced-notes tree.
-      // ignoreInitial prevents re-generating for every pre-existing file on startup.
       server.watcher.add(notesDir);
       let initialScanDone = false;
       server.watcher.on("ready", () => { initialScanDone = true; });
@@ -147,11 +176,9 @@ function notesManifestPlugin(): Plugin {
       function scheduleRegen(file: string) {
         if (!initialScanDone) return;
         if (!file.startsWith(notesDir)) return;
-        // Debounce: wait 600 ms for burst syncs to settle before regenerating
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
           generateNotesManifest(publicDir);
-          // Tell the browser to do a full reload so it re-fetches the manifest
           server.ws.send({ type: "full-reload" });
           timer = null;
         }, 600);
@@ -169,4 +196,27 @@ function notesManifestPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), notesManifestPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/katex")) return "katex";
+          if (
+            id.includes("node_modules/react-markdown") ||
+            id.includes("node_modules/remark-") ||
+            id.includes("node_modules/rehype-") ||
+            id.includes("node_modules/unified") ||
+            id.includes("node_modules/micromark") ||
+            id.includes("node_modules/mdast") ||
+            id.includes("node_modules/hast")
+          ) {
+            return "markdown";
+          }
+          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom")) {
+            return "react-vendor";
+          }
+        },
+      },
+    },
+  },
 });

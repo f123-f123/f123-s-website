@@ -1,0 +1,108 @@
+:root {
+  color-scheme: light;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Light Theme — Academic Paper & Jade */
+  --bg: #f3f6f5;
+  --surface: #ffffff;
+  --surface-subtle: #f7faf9;
+  --surface-hover: #edf5f2;
+  --border: #dce6e3;
+  --border-strong: #bfd3cd;
+
+  --text: #142220;
+  --text-secondary: #425a55;
+  --text-muted: #69807a;
+
+  --accent: #0f6b5c;
+  --accent-hover: #0b5549;
+  --accent-soft: #e0f4ee;
+  --accent-text: #0b5347;
+
+  /* Sidebar */
+  --sidebar-bg: #102a26;
+  --sidebar-surface: #183a34;
+  --sidebar-hover: #1f4841;
+  --sidebar-border: rgba(215, 240, 233, 0.1);
+  --sidebar-text: #e8f5f1;
+  --sidebar-muted: #93b5ad;
+  --sidebar-accent: #72e3be;
+
+  /* Semantic type pills */
+  --pill-md-bg: #e0f4ee;
+  --pill-md-fg: #0b5a4d;
+  --pill-pdf-bg: #fef0d9;
+  --pill-pdf-fg: #9a4b0b;
+  --pill-img-bg: #e6ecff;
+  --pill-img-fg: #3449a8;
+  --pill-course-bg: #eef2f1;
+  --pill-course-fg: #344d47;
+
+  /* Hero */
+  --hero-bg: linear-gradient(135deg, #102c28 0%, #16443c 55%, #19564b 100%);
+
+  /* Code */
+  --code-bg: #112421;
+  --code-bar: #0c1b18;
+  --code-text: #e7f4f0;
+  --inline-code-bg: #e8f0ee;
+  --inline-code-fg: #0d4b41;
+
+  --shadow-sm: 0 1px 2px rgba(16, 42, 38, 0.05);
+  --shadow-md: 0 10px 30px rgba(16, 42, 38, 0.07);
+  --shadow-lg: 0 24px 60px rgba(10, 28, 25, 0.2);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --sidebar-width: 272px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c1413;
+  --surface: #131f1d;
+  --surface-subtle: #172523;
+  --surface-hover: #1d302d;
+  --border: #233633;
+  --border-strong: #324d48;
+
+  --text: #e6f2ef;
+  --text-secondary: #b4cbc5;
+  --text-muted: #7f9a93;
+
+  --accent: #38c9a5;
+  --accent-hover: #53dbb8;
+  --accent-soft: rgba(56, 201, 165, 0.14);
+  --accent-text: #6de8c9;
+
+  --sidebar-bg: #09100f;
+  --sidebar-surface: #121e1c;
+  --sidebar-hover: #192b28;
+  --sidebar-border: rgba(215, 240, 233, 0.08);
+  --sidebar-text: #e8f5f1;
+  --sidebar-muted: #7f9e96;
+  --sidebar-accent: #5eead4;
+
+  --pill-md-bg: rgba(56, 201, 165, 0.16);
+  --pill-md-fg: #6de8c9;
+  --pill-pdf-bg: rgba(245, 158, 11, 0.16);
+  --pill-pdf-fg: #fbbf24;
+  --pill-img-bg: rgba(129, 140, 248, 0.18);
+  --pill-img-fg: #a5b4fc;
+  --pill-course-bg: rgba(148, 163, 184, 0.14);
+  --pill-course-fg: #cbd5e1;
+
+  --hero-bg: linear-gradient(135deg, #102623 0%, #153732 60%, #132c28 100%);
+
+  --code-bg: #0a1412;
+  --code-bar: #070e0d;
+  --code-text: #e4f3ee;
+  --inline-code-bg: #1e312e;
+  --inline-code-fg: #7ce8cc;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 28px 64px rgba(0, 0, 0, 0.55);
+}
