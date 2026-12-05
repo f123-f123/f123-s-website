@@ -142,7 +142,7 @@ export function CoursesView({
       {visibleDomains.map((domain) => {
         const list = filterAndSort(domain.courses);
         return (
-          <section key={domain.id} className="domain-section">
+          <section key={domain.id} className={`domain-section domain-${domain.id}`}>
             <div className="domain-header">
               <span className="domain-index">{domain.indexLabel}</span>
               <div className="domain-titles">

@@ -202,16 +202,14 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes("node_modules/pele")) return "pele";
           if (id.includes("node_modules/katex")) return "katex";
+          if (id.includes("node_modules/markdown-it")) return "markdown-it";
           if (
-            id.includes("node_modules/react-markdown") ||
-            id.includes("node_modules/remark-") ||
-            id.includes("node_modules/rehype-") ||
-            id.includes("node_modules/unified") ||
-            id.includes("node_modules/micromark") ||
-            id.includes("node_modules/mdast") ||
-            id.includes("node_modules/hast")
+            id.includes("node_modules/@shikijs/core") ||
+            id.includes("node_modules/@shikijs/engine-javascript") ||
+            id.includes("node_modules/@shikijs/vscode-textmate") ||
+            id.includes("node_modules/shiki")
           ) {
-            return "markdown";
+            return "shiki-core";
           }
           if (id.includes("node_modules/react") || id.includes("node_modules/react-dom")) {
             return "react-vendor";

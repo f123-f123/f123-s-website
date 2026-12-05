@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -36,6 +36,44 @@ interface FilePreviewViewProps {
 
 const CAT_LABEL_MAP = Object.fromEntries(STUDY_CATEGORIES.map((c) => [c.id, c.shortLabel]));
 
+/**
+ * Zero-re-render GPU-composited reading progress bar using direct DOM transform.
+ */
+function ReadingProgressBar() {
+  const fillRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const el = fillRef.current;
+      if (!el) return;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${ratio})`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <div className="reading-progress" aria-hidden="true">
+      <div ref={fillRef} className="reading-progress-fill" />
+    </div>
+  );
+}
+
 export function FilePreviewView({
   file,
   course,
@@ -50,7 +88,6 @@ export function FilePreviewView({
   const [loading, setLoading] = useState(file.type === "md");
   const [error, setError] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const encoded = encodeUrlPath(file.urlPath);
 
@@ -84,30 +121,15 @@ export function FilePreviewView({
     return () => controller.abort();
   }, [encoded, file.type]);
 
-  useEffect(() => {
-    if (file.type !== "md") {
-      setProgress(0);
-      return;
-    }
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const max = doc.scrollHeight - window.innerHeight;
-      if (max <= 0) {
-        setProgress(0);
-        return;
-      }
-      setProgress(Math.min(100, Math.max(0, (window.scrollY / max) * 100)));
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [file.type, rawContent]);
+  const handleOpenCourseFile = useCallback(
+    (targetUrl: string) => onOpenFile(targetUrl, `course:${file.courseId}`),
+    [onOpenFile, file.courseId]
+  );
 
   // Course-scoped image index: prioritize images from the SAME source as this md file first
   const courseImageIndex = useMemo(() => {
     const idx = new Map<string, string>();
     const courseImages = (course?.files ?? []).filter((f) => f.type === "image");
-    // Put other sources first, then overwrite with same-source images so same-source wins
     const ordered = [
       ...courseImages.filter((f) => f.source !== file.source),
       ...courseImages.filter((f) => f.source === file.source),
@@ -129,7 +151,6 @@ export function FilePreviewView({
     return idx;
   }, [allFiles]);
 
-  // Resolve Obsidian [[wikilinks]] preferring the same source & same course first
   const resolveWikilink = useMemo(() => {
     const sameSourceNotes = new Map<string, string>();
     const courseNotes = new Map<string, string>();
@@ -167,7 +188,6 @@ export function FilePreviewView({
     };
   }, [course, allFiles, file.source]);
 
-  // Sibling docs inside the same study module of the same course
   const { prevFile, nextFile } = useMemo(() => {
     const siblings = (course?.files ?? []).filter(
       (f) => f.type !== "image" && f.category === file.category
@@ -196,11 +216,7 @@ export function FilePreviewView({
 
   return (
     <div className="page-stack">
-      {file.type === "md" && (
-        <div className="reading-progress" aria-hidden="true">
-          <div className="reading-progress-fill" style={{ width: `${progress}%` }} />
-        </div>
-      )}
+      {file.type === "md" && <ReadingProgressBar />}
 
       <div className="breadcrumb-bar">
         <button type="button" className="back-btn" onClick={onBack}>
@@ -270,14 +286,14 @@ export function FilePreviewView({
             {loading && <div className="empty-state">正在加载笔记内容…</div>}
             {error && <div className="empty-state">{error}</div>}
             {!loading && !error && rawContent !== null && (
-              <Suspense fallback={<div className="empty-state">正在渲染 Markdown 与数学公式…</div>}>
+              <Suspense fallback={<div className="empty-state">正在加载渲染引擎…</div>}>
                 <MarkdownReader
                   rawMarkdown={rawContent}
                   mdUrlPath={file.urlPath}
                   courseImageIndex={courseImageIndex}
                   globalImageIndex={globalImageIndex}
                   resolveWikilink={resolveWikilink}
-                  onOpenFile={(targetUrl) => onOpenFile(targetUrl, `course:${file.courseId}`)}
+                  onOpenFile={handleOpenCourseFile}
                   onImageClick={onImageClick}
                   wide={wide}
                 />

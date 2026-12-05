@@ -106,6 +106,10 @@ export function App() {
     [navigate]
   );
 
+  const handleOpenLightbox = useCallback((src: string, alt: string) => {
+    setLightbox({ src, alt });
+  }, []);
+
   const handleBackFromFile = useCallback(() => {
     if (route.id !== "file") return;
     const origin = route.from;
@@ -244,7 +248,7 @@ export function App() {
                     onBack={handleBackFromFile}
                     onOpenCourse={(id) => handleOpenCourse(id)}
                     onOpenFile={handleOpenFile}
-                    onImageClick={(src, alt) => setLightbox({ src, alt })}
+                    onImageClick={handleOpenLightbox}
                   />
                 ) : (
                   <div className="empty-state">

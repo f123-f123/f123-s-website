@@ -95,7 +95,7 @@ export function HomeView({
 
       {/* Main Hero Content: Structured Domain Map */}
       {catalog.domains.map((domain) => (
-        <section key={domain.id} className="domain-section">
+        <section key={domain.id} className={`domain-section domain-${domain.id}`}>
           <div className="domain-header">
             <span className="domain-index">{domain.indexLabel}</span>
             <div className="domain-titles">

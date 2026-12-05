@@ -3,130 +3,161 @@
   --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  /* Light Theme — Academic Paper & Jade */
-  --bg: #f3f6f5;
+  /* Light Theme — Crisp Neutral Studio & Technical Indigo */
+  --bg: #f8f9fc;
   --surface: #ffffff;
-  --surface-subtle: #f7faf9;
-  --surface-hover: #edf5f2;
-  --border: #dce6e3;
-  --border-strong: #bfd3cd;
+  --surface-subtle: #f3f5fa;
+  --surface-hover: #edf0f7;
+  --border: #e4e7f0;
+  --border-strong: #cdd4e3;
 
-  --text: #142220;
-  --text-secondary: #425a55;
-  --text-muted: #69807a;
+  --text: #151926;
+  --text-secondary: #485268;
+  --text-muted: #76819a;
 
-  --accent: #0f6b5c;
-  --accent-hover: #0b5549;
-  --accent-soft: #e0f4ee;
-  --accent-text: #0b5347;
+  --accent: #3b5bdb;
+  --accent-hover: #2f4cc4;
+  --accent-soft: #eef2ff;
+  --accent-text: #2b47b8;
 
-  /* Sidebar */
-  --sidebar-bg: #102a26;
-  --sidebar-surface: #183a34;
-  --sidebar-hover: #1f4841;
-  --sidebar-border: rgba(215, 240, 233, 0.1);
-  --sidebar-text: #e8f5f1;
-  --sidebar-muted: #93b5ad;
-  --sidebar-accent: #72e3be;
+  /* Sidebar — Harmonized Airy Neutral */
+  --sidebar-bg: #f3f5fa;
+  --sidebar-surface: #ffffff;
+  --sidebar-hover: #e8ecf6;
+  --sidebar-active-bg: #e7edff;
+  --sidebar-active-fg: #2b47b8;
+  --sidebar-border: #e2e6f0;
+  --sidebar-text: #181d2c;
+  --sidebar-muted: #68738b;
+  --sidebar-accent: #3b5bdb;
 
-  /* Semantic type pills */
-  --pill-md-bg: #e0f4ee;
-  --pill-md-fg: #0b5a4d;
-  --pill-pdf-bg: #fef0d9;
-  --pill-pdf-fg: #9a4b0b;
-  --pill-img-bg: #e6ecff;
-  --pill-img-fg: #3449a8;
-  --pill-course-bg: #eef2f1;
-  --pill-course-fg: #344d47;
+  /* Semantic type & module pills */
+  --pill-md-bg: #eef2ff;
+  --pill-md-fg: #2f4cc4;
+  --pill-pdf-bg: #fff3e0;
+  --pill-pdf-fg: #b45309;
+  --pill-img-bg: #e6f4f8;
+  --pill-img-fg: #0b6e87;
+  --pill-course-bg: #f1f3f8;
+  --pill-course-fg: #444f66;
 
-  /* Hero */
-  --hero-bg: linear-gradient(135deg, #102c28 0%, #16443c 55%, #19564b 100%);
+  /* Domain accents */
+  --domain-cs-bg: #eef2ff;
+  --domain-cs-fg: #3b5bdb;
+  --domain-math-bg: #f3ecff;
+  --domain-math-fg: #6741d9;
+  --domain-practice-bg: #e6f6f4;
+  --domain-practice-fg: #0c7a6e;
 
-  /* Code */
-  --code-bg: #112421;
-  --code-bar: #0c1b18;
-  --code-text: #e7f4f0;
-  --inline-code-bg: #e8f0ee;
-  --inline-code-fg: #0d4b41;
+  /* Banner (Light editorial surface with delicate indigo aura) */
+  --banner-bg:
+    radial-gradient(circle at 92% 12%, rgba(59, 91, 219, 0.09), transparent 46%),
+    radial-gradient(circle at 8% 92%, rgba(99, 102, 241, 0.06), transparent 44%),
+    #ffffff;
 
-  /* Pele Mermaid Theme (Light) */
+  /* Code (Clean GitHub Light Slate — high contrast & readable) */
+  --code-bg: #f8fafc;
+  --code-bar: #f1f5f9;
+  --code-border: #dce4ec;
+  --code-text: #1f2328;
+  --code-muted: #59636e;
+  --inline-code-bg: #eef1f7;
+  --inline-code-fg: #2c449e;
+
+  /* Pele Mermaid Theme (Light — Neutral Slate + Indigo) */
   --pele-bg: #ffffff;
-  --pele-fg: #142220;
-  --pele-muted: #566e68;
-  --pele-line: #496660;
-  --pele-surface: #f2f8f6;
-  --pele-surface-alt: #e3f2ed;
-  --pele-border: #b5cdc6;
-  --pele-accent: #0f6b5c;
+  --pele-fg: #151926;
+  --pele-muted: #5f6a82;
+  --pele-line: #5b6882;
+  --pele-surface: #f4f6fb;
+  --pele-surface-alt: #eaf0ff;
+  --pele-border: #c5d0e6;
+  --pele-accent: #3b5bdb;
   --pele-font: var(--font-sans);
   --pele-radius: 8px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 42, 38, 0.05);
-  --shadow-md: 0 10px 30px rgba(16, 42, 38, 0.07);
-  --shadow-lg: 0 24px 60px rgba(10, 28, 25, 0.2);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.16);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --sidebar-width: 272px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 15px;
+  --sidebar-width: 268px;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0c1413;
-  --surface: #131f1d;
-  --surface-subtle: #172523;
-  --surface-hover: #1d302d;
-  --border: #233633;
-  --border-strong: #324d48;
+  --bg: #0b0e14;
+  --surface: #121621;
+  --surface-subtle: #171c29;
+  --surface-hover: #1d2434;
+  --border: #232b3d;
+  --border-strong: #333e56;
 
-  --text: #e6f2ef;
-  --text-secondary: #b4cbc5;
-  --text-muted: #7f9a93;
+  --text: #eef2fa;
+  --text-secondary: #bcc6da;
+  --text-muted: #94a1ba;
 
-  --accent: #38c9a5;
-  --accent-hover: #53dbb8;
-  --accent-soft: rgba(56, 201, 165, 0.14);
-  --accent-text: #6de8c9;
+  --accent: #748ffc;
+  --accent-hover: #91a7ff;
+  --accent-soft: rgba(116, 143, 252, 0.16);
+  --accent-text: #b7c8ff;
 
-  --sidebar-bg: #09100f;
-  --sidebar-surface: #121e1c;
-  --sidebar-hover: #192b28;
-  --sidebar-border: rgba(215, 240, 233, 0.08);
-  --sidebar-text: #e8f5f1;
-  --sidebar-muted: #7f9e96;
-  --sidebar-accent: #5eead4;
+  /* Sidebar — Seamless Deep Slate */
+  --sidebar-bg: #0d111a;
+  --sidebar-surface: #141a27;
+  --sidebar-hover: #1b2334;
+  --sidebar-active-bg: rgba(116, 143, 252, 0.2);
+  --sidebar-active-fg: #c4d3ff;
+  --sidebar-border: #1e2638;
+  --sidebar-text: #eef2fa;
+  --sidebar-muted: #98a4bc;
+  --sidebar-accent: #819bff;
 
-  --pill-md-bg: rgba(56, 201, 165, 0.16);
-  --pill-md-fg: #6de8c9;
+  --pill-md-bg: rgba(116, 143, 252, 0.16);
+  --pill-md-fg: #9bb1ff;
   --pill-pdf-bg: rgba(245, 158, 11, 0.16);
   --pill-pdf-fg: #fbbf24;
-  --pill-img-bg: rgba(129, 140, 248, 0.18);
-  --pill-img-fg: #a5b4fc;
+  --pill-img-bg: rgba(56, 189, 248, 0.15);
+  --pill-img-fg: #7dd3fc;
   --pill-course-bg: rgba(148, 163, 184, 0.14);
   --pill-course-fg: #cbd5e1;
 
-  --hero-bg: linear-gradient(135deg, #102623 0%, #153732 60%, #132c28 100%);
+  --domain-cs-bg: rgba(116, 143, 252, 0.16);
+  --domain-cs-fg: #9bb1ff;
+  --domain-math-bg: rgba(167, 139, 250, 0.16);
+  --domain-math-fg: #c4b5fd;
+  --domain-practice-bg: rgba(45, 212, 191, 0.15);
+  --domain-practice-fg: #5eead4;
 
-  --code-bg: #0a1412;
-  --code-bar: #070e0d;
-  --code-text: #e4f3ee;
-  --inline-code-bg: #1e312e;
-  --inline-code-fg: #7ce8cc;
+  --banner-bg:
+    radial-gradient(circle at 90% 14%, rgba(116, 143, 252, 0.14), transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(139, 92, 246, 0.08), transparent 44%),
+    #121621;
 
-  /* Pele Mermaid Theme (Dark) */
-  --pele-bg: #131f1d;
-  --pele-fg: #e6f2ef;
-  --pele-muted: #8ea8a1;
-  --pele-line: #7da69d;
-  --pele-surface: #182926;
-  --pele-surface-alt: #1f3632;
-  --pele-border: #324f49;
-  --pele-accent: #38c9a5;
+  /* Code (Clean GitHub Dark Default Slate) */
+  --code-bg: #0d1117;
+  --code-bar: #161b22;
+  --code-border: #2a333f;
+  --code-text: #e6edf3;
+  --code-muted: #8b949e;
+  --inline-code-bg: #1c2433;
+  --inline-code-fg: #9bb1ff;
+
+  /* Pele Mermaid Theme (Dark — Deep Slate + Indigo) */
+  --pele-bg: #121621;
+  --pele-fg: #e8ecf4;
+  --pele-muted: #8e9bb5;
+  --pele-line: #8090b0;
+  --pele-surface: #181e2d;
+  --pele-surface-alt: #20283d;
+  --pele-border: #33405c;
+  --pele-accent: #748ffc;
   --pele-font: var(--font-sans);
   --pele-radius: 8px;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.32);
-  --shadow-lg: 0 28px 64px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 28px 64px rgba(0, 0, 0, 0.56);
 }

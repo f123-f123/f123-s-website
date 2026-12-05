@@ -8,7 +8,7 @@
 }
 
 .reader-layout.has-toc {
-  grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-columns: minmax(0, 1fr) 264px;
 }
 
 .reader-article {
@@ -157,32 +157,47 @@
   color: var(--inline-code-fg);
 }
 
-/* Code Block */
+/* Code Block (Shiki Dual Theme — GitHub Light & Dark) */
 
 .code-block {
   margin: 18px 0;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--code-bg);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--code-border);
+  box-shadow: var(--shadow-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .code-block-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 7px 14px;
   background: var(--code-bar);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid var(--code-border);
+}
+
+.code-block-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .code-block-lang {
   font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #88b5aa;
+  color: var(--code-text);
+}
+
+.code-block-lines {
+  font-size: 11.5px;
+  color: var(--code-muted);
 }
 
 .code-copy-btn {
@@ -192,24 +207,34 @@
   padding: 3px 9px;
   border-radius: 5px;
   font-size: 12px;
-  color: #bcd9d1;
-  background: rgba(255, 255, 255, 0.07);
-  transition: background 0.15s, color 0.15s;
+  font-weight: 600;
+  color: var(--code-muted);
+  background: var(--surface);
+  border: 1px solid var(--code-border);
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 
 .code-copy-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: var(--surface-hover);
+  color: var(--code-text);
 }
 
+.code-copy-btn.is-copied {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.code-block-body .shiki,
 .markdown-body .code-block pre {
   margin: 0;
-  padding: 16px 18px;
+  padding: 15px 18px;
   overflow-x: auto;
-  background: transparent;
+  background: transparent !important;
   color: var(--code-text);
+  font-family: var(--font-mono);
   font-size: 13.5px;
-  line-height: 1.65;
+  line-height: 1.68;
+  tab-size: 4;
 }
 
 .markdown-body .code-block pre code {
@@ -217,6 +242,12 @@
   background: transparent;
   color: inherit;
   font-size: inherit;
+  font-family: inherit;
+}
+
+[data-theme="dark"] .code-block-body .shiki,
+[data-theme="dark"] .code-block-body .shiki span {
+  color: var(--shiki-dark) !important;
 }
 
 /* Tables */
@@ -227,6 +258,8 @@
   margin: 18px 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
 }
 
 .markdown-body table {
@@ -277,12 +310,26 @@
   box-shadow: var(--shadow-md);
 }
 
-/* KaTeX overflow safety */
+/* KaTeX Math Blocks */
+
+.math-block {
+  margin: 18px 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.math-block .katex-display {
+  margin: 0;
+}
 
 .markdown-body .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 /* ---- Mermaid Diagrams ---- */
@@ -293,6 +340,20 @@
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.mermaid-card .mermaid-source-wrap {
+  display: none;
+}
+
+.mermaid-card.is-source .mermaid-stage {
+  display: none;
+}
+
+.mermaid-card.is-source .mermaid-source-wrap {
+  display: block;
 }
 
 .mermaid-bar {
@@ -404,7 +465,7 @@
   height: auto;
 }
 
-/* ---- Sticky TOC ---- */
+/* ---- Hierarchical Collapsible Sticky TOC ---- */
 
 .reader-toc {
   position: sticky;
@@ -420,66 +481,186 @@
 }
 
 .toc-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 6px 10px;
-  margin-bottom: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 10px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--border);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--text-secondary);
 }
 
-.toc-header small {
-  margin-left: auto;
+.toc-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.toc-header-left small {
   font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--surface-subtle);
   color: var(--text-muted);
 }
 
-.toc-list {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  scrollbar-width: thin;
-}
-
-.toc-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 5px 8px;
+.toc-toggle-all {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
-  font-size: 12.5px;
-  line-height: 1.4;
   color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-left: 2px solid transparent;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  transition: background 0.14s, color 0.14s;
 }
 
-.toc-item.level-2 {
-  padding-left: 14px;
-}
-
-.toc-item.level-3 {
-  padding-left: 24px;
-  font-size: 12px;
-}
-
-.toc-item:hover {
+.toc-toggle-all:hover {
+  background: var(--surface-hover);
   color: var(--text);
+}
+
+/* Block-flow scroll container: prevents flex-shrink squishing when there are 200+ headings */
+.toc-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.toc-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.toc-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+
+.toc-branch {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-branch.depth-1 {
+  margin-left: 11px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+
+.toc-branch.depth-2 {
+  margin-left: 11px;
+  padding-left: 8px;
+  border-left: 1px dashed var(--border);
+}
+
+.toc-node {
+  display: block;
+  margin: 1px 0;
+}
+
+.toc-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 29px;
+  border-radius: 6px;
+  transition: background 0.14s;
+}
+
+.toc-row:hover {
   background: var(--surface-subtle);
 }
 
-.toc-item.active {
-  color: var(--accent-text);
+.toc-row.has-active .toc-link {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.toc-row.is-active {
   background: var(--accent-soft);
-  border-left-color: var(--accent);
+}
+
+.toc-row.is-active .toc-link {
+  color: var(--accent-text);
   font-weight: 650;
+}
+
+.toc-caret {
+  flex: 0 0 22px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--text-muted);
+  transition: background 0.12s, color 0.12s;
+}
+
+.toc-caret:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.toc-dot {
+  flex: 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toc-dot::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.toc-row.is-active .toc-dot::before {
+  background: var(--accent);
+}
+
+.toc-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px 4px 2px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.toc-link-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-child-count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.toc-row.is-active .toc-child-count {
+  background: rgba(59, 91, 219, 0.14);
+  color: var(--accent-text);
 }
 
 @media (max-width: 1260px) {
