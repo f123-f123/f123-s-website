@@ -6,3 +6,10 @@
 - **为什么值得留**：迁移不是把算法名换掉。软件协议可能能通过版本更新解决，设备固件验签和信任根却可能从采购、硬件寿命与更新能力上制约迁移。
 - **边界**：这是针对 NSS 的迁移建议，不是给所有项目设定统一截止日期，也不能据此推断现在已有可大规模破解公钥密码的量子计算机。
 - **来源**：[NSA 原文](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+
+## 2026-12-02｜九家技术公司联署支持加快迁移到后量子密码
+
+- **核心**：联署支持采用 NIST 已标准化的后量子密码算法并加快迁移。与同日面向美国国家安全系统的 NSA 指南相比，这份声明是产业方的共同支持。
+- **值得留**：把「是否该迁移」和「要先迁移什么」分开。公告是方向信号；清点依赖、评估可更新性和数据保护年限才能排实际优先级。
+- **边界**：联署不是已完成部署的证据，也没有给所有系统规定相同的截止日。
+- **来源**：[联署原文](https://openai.com/index/joint-statement-post-quantum-cryptography/)
