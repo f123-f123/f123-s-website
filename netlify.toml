@@ -1,17 +1,6 @@
 [build]
   command = "npm run build"
   publish = "dist"
-  # 日报只同步到 GitHub，新增周报时统一上线。周日报告可能在周一零点后提交。
-  ignore = '''
-    [ "$BRANCH" = main ] && [ -n "$CACHED_COMMIT_REF" ] && [ -n "$COMMIT_REF" ] || exit 1
-    [ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] || exit 1
-    digest=public/synced-notes/tech-digest
-    # 已明确跳过的推送不应让下一次日报触发部署。
-    skipped=$(git log -1 --format=%H --fixed-strings --grep='[skip netlify]' "$CACHED_COMMIT_REF..$COMMIT_REF") || exit 1
-    base=${skipped:-$CACHED_COMMIT_REF}
-    git diff --quiet "$base" "$COMMIT_REF" -- . ":(exclude)$digest" || exit 1
-    git diff --quiet --no-renames --diff-filter=A "$base" "$COMMIT_REF" -- "$digest/周报/*.md" || exit 1
-  '''
 
 [build.environment]
   NODE_VERSION = "22"
